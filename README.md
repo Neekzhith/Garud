@@ -13,7 +13,7 @@
 
 <br />
 
-[**⬇ Download Installer (`Garud-Setup-v0.1.0-beta.1-win64.exe`)**](https://github.com/Neekzhith/Garud/releases)
+[**⬇ Download Installer (`Garud-Setup-v0.1.0-beta.1-win64.exe`)**](https://github.com/Neekzhith/Garud/releases/tag/v0.1.0-beta.1)
 &nbsp;·&nbsp;
 [Beta Notes](BETA.md)
 &nbsp;·&nbsp;
@@ -60,7 +60,7 @@ Real UI screenshots can be dropped into docs/screenshots/ after installing beta.
 
 - **Read-only by default:** any interactive user can view live graphs, processes, rules, events, and history without Administrator rights.
 - **Admin gate on changes:** mutating actions (kill, suspend, launch blocks, firewall rules, auto-rules, unlock, settings) require an elevated `Administrators` token — click the **`Read-only · Restart as Admin`** pill anytime for a clean UAC handoff.
-- **Anti-lockout first:** core Windows processes are hardcoded as untouchable, holding **Left Shift** during daemon startup enters **passive bypass mode**, and dynamic WFP sessions clear filters cleanly if the daemon exits (failing open rather than stranding your network).
+- **Anti-lockout first:** core Windows processes and Garud's own binaries (`garud-daemon.exe`, `garud-ui.exe`, `garud.exe`) are protected from accidental kill or launch blocks, holding **Left Shift** during daemon startup enters **passive bypass mode**, and dynamic WFP sessions clear filters cleanly if the daemon exits (failing open rather than stranding your network).
 
 ---
 
@@ -75,11 +75,12 @@ Real UI screenshots can be dropped into docs/screenshots/ after installing beta.
 ## Install in 30 seconds
 
 1. Download **`Garud-Setup-v0.1.0-beta.1-win64.exe`** from [**GitHub Releases**](https://github.com/Neekzhith/Garud/releases).
-2. Verify the checksum *(beta binaries are unsigned, so Windows SmartScreen or Defender may show an "Unknown publisher" prompt)*:
+2. Verify the checksum against `SHA256SUMS.txt` from the release page *(beta binaries are unsigned, so Windows SmartScreen or Defender may show an "Unknown publisher" prompt)*:
    ```powershell
    Get-FileHash .\Garud-Setup-v0.1.0-beta.1-win64.exe -Algorithm SHA256
    gh attestation verify .\Garud-Setup-v0.1.0-beta.1-win64.exe -R Neekzhith/Garud
    ```
+   - **VirusTotal (`v0.1.0-beta.1`):** [Installer `3/59`](https://www.virustotal.com/gui/file/8834cf112dd68665952b4188b7fc54dcf6c25e68c53e8aa757e4ec7770a8bff7) *(generic ML/heuristic flags from Arctic Wolf, DeepInstinct & SecureAge on the unsigned Inno Setup installer)* · [Portable zip `0/67`](https://www.virustotal.com/gui/file/6e96082f5dd6ade12d372f1cdd72979ede7e01739e34fe562c4af0e77c037789) *(among engines that processed the archive; Arctic Wolf & SecureAge reported "Unable to process file type")*
 3. Run the installer. Pick any folder, shortcuts, login autostart, and whether you want **opt-in GitHub release alerts** or a **completely offline** setup. `GarudService` registers and starts automatically — zero PowerShell required.
 
 > **Windows 11 tip:** New tray icons start behind the **`^`** chevron near the clock. Pin Garud (and any enabled numeric metric icons) onto the taskbar to keep them visible. Closing the window hides to the tray so floating alerts keep working even when Windows Do Not Disturb is on.
@@ -117,11 +118,12 @@ Real UI screenshots can be dropped into docs/screenshots/ after installing beta.
 <br />
 
 - **Privacy:** zero telemetry, zero cloud accounts, zero crash uploads. `api.github.com/repos/Neekzhith/Garud/releases` is contacted **only** if you opt in during setup / `Customize` or click **Check for updates** manually.
-- **Global shortcuts:** `Win+Ctrl+G` summon · `Win+Ctrl+A` show/hide · `Win+Alt+P` quick timeline pin
+- **Local storage:** telemetry is stored locally in `%ProgramData%\Garud` (or `<exe_dir>\data` in portable mode) with 1-minute rollups (`rollup_1m`) currently retained for **30 days** (`Customize` → `Storage` controls are planned for `beta.2`).
+- **Global shortcuts:** `Win+Ctrl+G` summon · `Win+Ctrl+A` show/hide · `Win+Alt+P` quick timeline pin *(if another app already holds a chord, Garud leaves it alone and keeps running)*
 - **In-app shortcuts:** `Ctrl+1..4` tabs · `Ctrl+,` Customize · `Ctrl+T` Light/Dark · `Ctrl+=`/`-`/`0` zoom (`80%`–`180%`) · `Ctrl+F` search · `Ctrl+Shift+N` manual pin
 
 ```powershell
-# Windows 10/11 (x64), Rust >= 1.77 (MSVC), Windows SDK (rc.exe)
+# Windows 10/11 (x64), Rust stable (>= 1.95 for eframe/egui 0.38.1, MSVC), Windows SDK (rc.exe)
 cargo check --workspace
 cargo check -p garud-tray
 cargo test --workspace
