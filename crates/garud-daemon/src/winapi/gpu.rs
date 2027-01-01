@@ -558,9 +558,22 @@ mod tests {
     #[test]
     fn enumerates_real_hardware_adapters_without_crashing() {
         let adapters = enumerate_hardware_adapters();
-        assert!(!adapters.is_empty(), "expected at least one hardware GPU");
-        for a in &adapters {
+        // Headless CI VMs have zero physical GPUs (software/WARP adapters are filtered out).
+        if adapters.is_empty() {
+            let (samples, headline, used, limit, temp) =
+                aggregate_gpu_samples(&adapters, &[], &[], false);
+            assert!(samples.is_empty());
+            assert_eq!(headline, 0.0);
+            assert_eq!(used, 0);
+            assert_eq!(limit, 0);
+            assert_eq!(temp, None);
+            assert!(aggregate_gpu_pid_utilization(&adapters, &[]).is_empty());
+            return;
+        }
+        for (idx, a) in adapters.iter().enumerate() {
+            assert_eq!(a.index, idx as u32);
             assert!(!a.name.is_empty());
+            assert!(!a.luid_key.is_empty());
             let _temp = query_adapter_temp_c(a.luid_high, a.luid_low);
         }
     }
