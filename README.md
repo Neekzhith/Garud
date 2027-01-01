@@ -39,11 +39,11 @@ Garud watches your Windows PC using only signed inbox user-mode APIs (`ETW`, `WF
   <img src="docs/screenshots/monitor.png" alt="Garud Live Bento Monitor — All grid view with CPU, Memory, GPU, Disk, Network, Processes, linked scrubber, and Running Apps" width="100%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/inspector.png" alt="Garud Forensic Inspector screenshot" width="49%" />
-  <img src="docs/screenshots/apps.png" alt="Garud Apps & Rules screenshot" width="49%" />
+  <img src="docs/screenshots/monitor1.png" alt="Garud Monitor — focused CPU tab with Overall graph, idle-time overlay, linked scrubber, and Running Apps" width="49%" />
+  <img src="docs/screenshots/inspector.png" alt="Garud Forensic Inspector screenshot" width="49%"  />
 </p>
 <p align="center">
-  <img src="docs/screenshots/monitor1.png" alt="Garud Monitor — focused CPU tab with Overall graph, idle-time overlay, linked scrubber, and Running Apps" width="49%" />
+  <img src="docs/screenshots/apps.png" alt="Garud Apps & Rules screenshot" width="49%"  />
   <img src="docs/screenshots/customize.png" alt="Garud Customize settings screenshot" width="49%" />
 </p>
 <p align="center">
