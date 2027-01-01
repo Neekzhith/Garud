@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 360" width="1200" height="360" role="img" aria-label="Garud animated telemetry hero banner">
+  <defs>
+    <linearGradient id="eagleGrad" gradientUnits="userSpaceOnUse" x1="28.16" y1="49.87" x2="227.84" y2="206.13">
+      <stop offset="0" stop-color="#FF8A00"/>
+      <stop offset="1" stop-color="#E63900"/>
+    </linearGradient>
+    <linearGradient id="waveCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="0.2" stop-color="#38BDF8" stop-opacity="0.95"/>
+      <stop offset="0.8" stop-color="#22D3EE" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="waveViolet" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#A855F7" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#A855F7" stop-opacity="0.65"/>
+      <stop offset="1" stop-color="#5882FA" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="waveGreen" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#10B981" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#2DD4BF" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="0.16" cy="0.5" r="0.42">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.20"/>
+      <stop offset="0.55" stop-color="#FF8A00" stop-opacity="0.07"/>
+      <stop offset="1" stop-color="#0B0E14" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="0.88" cy="0.42" r="0.38">
+      <stop offset="0" stop-color="#A855F7" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#0B0E14" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3.2" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="1200" height="360" rx="16"/>
+    </clipPath>
+    <style>
+      .bg { fill: #0B0E14; }
+      .cardBorder { stroke: #222B3A; }
+      .gridLine { stroke: #1D2636; stroke-width: 1; }
+      .title { fill: #E6EAF2; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; }
+      .subtitle { fill: #A5B0C2; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 400; }
+      .pillBg { fill: #131822; stroke: #222B3A; stroke-width: 1; }
+      .pillText { fill: #DCE4F2; font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; font-size: 12.5px; }
+      .badgeBg { fill: #0E2333; stroke: #38BDF8; stroke-opacity: 0.45; }
+      .badgeText { fill: #38BDF8; font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; font-size: 12px; font-weight: 600; }
+      .subDot { animation: dotPulse 2.8s ease-in-out infinite; }
+      .pulsePath { stroke-dasharray: 180 1400; stroke-dashoffset: 1580; animation: pulseTravel 5.4s linear infinite; }
+      .pulsePathSlow { stroke-dasharray: 220 1400; stroke-dashoffset: 1620; animation: pulseTravel 7.8s linear infinite; animation-delay: -2.2s; }
+      .eaglePulse { stroke-dasharray: 24 140; stroke-dashoffset: 164; animation: eagleSweep 3.2s ease-in-out infinite; }
+      .floatMark { animation: floatSlow 6s ease-in-out infinite; transform-origin: 170px 180px; }
+      .cursorLine { animation: scanX 9s ease-in-out infinite; }
+
+      @media (prefers-color-scheme: light) {
+        .bg { fill: #F4F7FB; }
+        .cardBorder { stroke: #CFD8E3; }
+        .gridLine { stroke: #E2E8F0; }
+        .title { fill: #1B2430; }
+        .subtitle { fill: #526071; }
+        .pillBg { fill: #FFFFFF; stroke: #CFD8E3; }
+        .pillText { fill: #1B2430; }
+        .badgeBg { fill: #E0F2FE; stroke: #0284C7; stroke-opacity: 0.4; }
+        .badgeText { fill: #0369A1; }
+      }
+
+      @keyframes pulseTravel {
+        0% { stroke-dashoffset: 1580; opacity: 0.25; }
+        15% { opacity: 1; }
+        85% { opacity: 1; }
+        100% { stroke-dashoffset: -180; opacity: 0.25; }
+      }
+      @keyframes eagleSweep {
+        0%, 100% { stroke-dashoffset: 164; opacity: 0.65; }
+        50% { stroke-dashoffset: 0; opacity: 1; }
+      }
+      @keyframes dotPulse {
+        0%, 100% { opacity: 0.55; transform: scale(1); }
+        50% { opacity: 1; transform: scale(1.22); }
+      }
+      @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+      }
+      @keyframes scanX {
+        0%, 100% { transform: translateX(0px); opacity: 0.35; }
+        50% { transform: translateX(760px); opacity: 0.7; }
+      }
+    </style>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <rect class="bg" x="0" y="0" width="1200" height="360"/>
+    <rect x="0" y="0" width="1200" height="360" fill="url(#glowLeft)"/>
+    <rect x="0" y="0" width="1200" height="360" fill="url(#glowRight)"/>
+
+    <!-- Subtle telemetry grid -->
+    <g opacity="0.6">
+      <line class="gridLine" x1="0" y1="72" x2="1200" y2="72"/>
+      <line class="gridLine" x1="0" y1="144" x2="1200" y2="144"/>
+      <line class="gridLine" x1="0" y1="216" x2="1200" y2="216"/>
+      <line class="gridLine" x1="0" y1="288" x2="1200" y2="288"/>
+      <line class="gridLine" x1="300" y1="0" x2="300" y2="360"/>
+      <line class="gridLine" x1="600" y1="0" x2="600" y2="360"/>
+      <line class="gridLine" x1="900" y1="0" x2="900" y2="360"/>
+    </g>
+
+    <!-- Background telemetry waves -->
+    <path d="M 280 262 C 360 262 390 218 450 220 C 510 222 545 258 605 244 C 665 230 700 186 760 202 C 820 218 850 250 920 232 C 990 214 1030 198 1180 212" fill="none" stroke="url(#waveViolet)" stroke-width="2"/>
+    <path d="M 280 286 C 370 284 420 256 490 264 C 560 272 615 242 690 254 C 765 266 840 234 915 248 C 990 262 1065 238 1180 246" fill="none" stroke="url(#waveGreen)" stroke-width="1.8"/>
+
+    <!-- Main cyan pulse wave + glowing traveling highlight -->
+    <path d="M 0 270 L 310 270 L 348 270 L 366 244 L 384 288 L 410 196 L 434 306 L 460 242 L 478 276 L 500 270 L 720 270 L 748 250 L 768 282 L 792 214 L 814 298 L 836 254 L 856 270 L 1200 270" fill="none" stroke="url(#waveCyan)" stroke-width="2" opacity="0.38"/>
+    <path class="pulsePath" filter="url(#softGlow)" d="M 0 270 L 310 270 L 348 270 L 366 244 L 384 288 L 410 196 L 434 306 L 460 242 L 478 276 L 500 270 L 720 270 L 748 250 L 768 282 L 792 214 L 814 298 L 836 254 L 856 270 L 1200 270" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path class="pulsePathSlow" d="M 280 262 C 360 262 390 218 450 220 C 510 222 545 258 605 244 C 665 230 700 186 760 202 C 820 218 850 250 920 232 C 990 214 1030 198 1180 212" fill="none" stroke="#A855F7" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Subtle linked scanline cursor -->
+    <g class="cursorLine">
+      <line x1="340" y1="24" x2="340" y2="336" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 5"/>
+      <circle cx="340" cy="270" r="3.5" fill="#38BDF8"/>
+    </g>
+
+    <!-- Eagle emblem container -->
+    <g class="floatMark">
+      <circle cx="170" cy="180" r="102" fill="#131822" fill-opacity="0.72" stroke="#222B3A" stroke-width="1.5"/>
+      <circle cx="170" cy="180" r="91" fill="none" stroke="#38BDF8" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="6 6"/>
+      <g transform="translate(66,76) scale(0.81)">
+        <g fill="url(#eagleGrad)">
+          <path d="M28.16,49.87 C45.73,54.49 61.45,60.04 76.24,66.51 L67.92,56.34 C98.43,67.44 133.57,84.08 168.7,108.12 C163.16,112.74 154.83,114.59 144.66,109.97 C122.47,98.87 102.13,86.85 83.64,80.38 C66.99,75.76 52.2,75.76 37.41,74.83 L49.43,65.59 C42.03,60.04 34.63,54.49 28.16,49.87 Z"/>
+          <path d="M147.44,59.12 C168.7,68.36 184.42,85 190.89,109.97 L180.72,103.5 C171.48,88.7 159.46,73.91 147.44,59.12 Z"/>
+          <path d="M44.8,88.7 C53.12,93.33 58.67,98.87 61.45,107.2 C63.3,124.76 69.77,138.63 79.94,146.95 C91.03,155.28 103.05,155.28 114.15,152.5 C98.43,149.73 85.49,142.33 78.09,129.39 C73.47,118.29 72.54,106.27 75.32,96.1 L44.8,88.7 Z"/>
+          <path d="M136.51,122.78 L129.34,122.78 L127.91,124.68 A4.48,4.48 0 0 1 122.78,126.2 A15.72,15.72 0 0 1 121.73,127.39 L119.46,138.17 A4.48,4.48 0 0 1 110.63,137.85 L109.86,132.15 A15.72,15.72 0 0 1 98.06,126.11 A4.48,4.48 0 0 1 97.14,124.81 A15.72,15.72 0 0 1 95.68,121.8 A4.48,4.48 0 0 1 92.88,122.78 L84.4,122.78 A26.81,26.81 0 0 0 136.51,122.78Z M83.77,113.81 L90.58,113.81 L93.86,109.21 A4.48,4.48 0 0 1 97.64,107.34 A15.72,15.72 0 0 1 101.21,103.73 L94.69,94.75 A26.81,26.81 0 0 0 83.77,113.81Z"/>
+          <path fill-rule="evenodd" d="M178.87,111.82 C200.14,120.14 219.56,137.71 226.03,157.13 C231.58,173.77 224.18,194.11 206.61,206.13 C207.54,189.49 201.07,176.54 190.89,172.84 C174.25,167.3 152.06,162.67 131.72,159.9 C120.62,158.05 113.23,158.98 107.68,159.9 C122.47,149.73 139.12,143.26 152.98,142.33 C159.46,141.41 161.31,122.91 178.87,111.82 Z M168.7,138.66 C170.74,127.93 179.89,122.57 189.05,129.27 C190.06,131.95 188.03,135.97 183.96,137.32 C177.86,135.97 172.77,137.32 168.7,138.66 Z"/>
+          <path d="M114.15,169.61 C137.27,168.68 159.46,173.31 176.1,179.78 C183.5,182.55 188.12,183.48 191.82,184.4 C183.5,189.03 170.55,189.03 156.68,185.33 C140.96,186.25 126.17,190.87 103.05,202.89 C114.15,190.87 125.25,182.55 135.42,177.01 C128.02,174.23 120.62,171.46 114.15,169.61 Z"/>
+        </g>
+        <path d="M79.48,118.29 L92.88,118.29 L97.51,111.82 L101.21,122.91 L109.53,96.1 L115.07,137.25 L120.62,110.89 L124.32,121.99 L127.1,118.29 L142.35,118.29" fill="none" stroke="#22D3EE" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>
+        <path class="eaglePulse" filter="url(#softGlow)" d="M79.48,118.29 L92.88,118.29 L97.51,111.82 L101.21,122.91 L109.53,96.1 L115.07,137.25 L120.62,110.89 L124.32,121.99 L127.1,118.29 L142.35,118.29" fill="none" stroke="#22D3EE" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+
+    <!-- Brand copy -->
+    <g transform="translate(318,0)">
+      <rect class="badgeBg" x="0" y="64" width="218" height="28" rx="14"/>
+      <circle class="subDot" cx="16" cy="78" r="4" fill="#10B981" style="transform-origin:16px 78px"/>
+      <text class="badgeText" x="28" y="82.5">v0.1.0-beta.1 · WIN x64</text>
+
+      <text class="title" x="0" y="156" font-size="68" letter-spacing="-1.5">Garud</text>
+      <text class="subtitle" x="2" y="196" font-size="20">Driver-free system monitor, forensic process inspector &amp; per-app firewall.</text>
+
+      <!-- Clean telemetry pills -->
+      <g transform="translate(0,224)">
+        <rect class="pillBg" x="0" y="0" width="136" height="32" rx="16"/>
+        <circle cx="16" cy="16" r="4" fill="#FB923C"/>
+        <text class="pillText" x="28" y="20.5">100% Rust</text>
+
+        <rect class="pillBg" x="150" y="0" width="160" height="32" rx="16"/>
+        <circle cx="166" cy="16" r="4" fill="#38BDF8"/>
+        <text class="pillText" x="178" y="20.5">0 .sys drivers</text>
+
+        <rect class="pillBg" x="324" y="0" width="144" height="32" rx="16"/>
+        <circle cx="340" cy="16" r="4" fill="#10B981"/>
+        <text class="pillText" x="352" y="20.5">0 telemetry</text>
+
+        <rect class="pillBg" x="482" y="0" width="138" height="32" rx="16"/>
+        <circle cx="498" cy="16" r="4" fill="#A855F7"/>
+        <text class="pillText" x="510" y="20.5">GPL-3.0-only</text>
+      </g>
+    </g>
+
+    <!-- Corner readout cluster -->
+    <g transform="translate(966,54)">
+      <rect class="pillBg" x="0" y="0" width="188" height="72" rx="10" opacity="0.92"/>
+      <text class="pillText" x="14" y="24" font-size="11" opacity="0.72">INBOX WINDOWS APIS</text>
+      <text class="pillText" x="14" y="45" fill="#38BDF8">ETW · WFP · Win32</text>
+      <text class="pillText" x="14" y="61" opacity="0.65">Local-only · Signed OS</text>
+    </g>
+  </g>
+
+  <rect class="cardBorder" x="0.75" y="0.75" width="1198.5" height="358.5" rx="16" fill="none" stroke-width="1.5"/>
+</svg>

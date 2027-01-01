@@ -1,0 +1,55 @@
+# Rust / Cargo (Cargo.lock stays tracked for binary reproducibility)
+/target/
+**/*.rs.bk
+*.pdb
+rustc-ice-*.txt
+**/mutants.out*/
+
+# Garud portable runtime, releases & local databases
+garud-ui.json
+rules.toml
+*.exe
+/dist/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+/data/
+*.csv
+*.parquet
+*.log
+/logs/
+
+# Secrets & certificates
+.env
+.env.*
+*.local.toml
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+
+# Local AI / agent tooling (keeps AGENTS.md, SPEC.md, task.md tracked)
+.freebuff/
+.claude/
+.agents/
+skills-lock.json
+opencode.local.json
+# Optional if keeping all OpenCode config local-only:
+# .opencode/
+# opencode.json
+
+# Windows and editor clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+deploy.ps1
+task.md

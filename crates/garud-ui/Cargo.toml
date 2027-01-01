@@ -1,0 +1,21 @@
+[package]
+name = "garud-ui"
+description = "Garud desktop interface. Talks to the daemon only over the Named Pipe."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "garud-ui"
+path = "src/main.rs"
+
+[dependencies]
+core-ipc = { workspace = true }
+garud-snap = { workspace = true }
+garud-tray = { workspace = true }
+eframe = { version = "0.38", features = ["accesskit", "default_fonts", "wgpu"] }
+egui = "0.38"
+egui_extras = "0.38"
+egui_plot = "0.39.0"
+serde_json = "1.0.157"

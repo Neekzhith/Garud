@@ -1,0 +1,70 @@
+name: Bug report
+description: Report a bug, crash, or unexpected behavior in Garud.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Privacy Warning:** Do **NOT** attach raw `garud.db`, `garud.db-wal`, `knowledge.db`, `garud-ui.json`, or unredacted `daemon.log` files. They may contain local file paths, full command lines, usernames, running app history, and remote network endpoints. Review and redact any snippets before posting.
+  - type: input
+    id: version
+    attributes:
+      label: Garud version
+      placeholder: v0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version / build, scaling, and GPU(s)
+      placeholder: Windows 11 24H2 (26100), 125% scaling, AMD iGPU + RTX 3050
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Daemon mode
+      options:
+        - GarudService (LocalSystem)
+        - garud-daemon.exe --console
+        - UI only / offline
+    validations:
+      required: true
+  - type: dropdown
+    id: timeline
+    attributes:
+      label: Timeline state
+      options:
+        - Live
+        - Paused / scrubbed back
+        - N/A
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Monitor -> ...
+        2. Click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted log lines (optional)
+      description: Paste only relevant lines from `data\logs\daemon.log` after removing personal paths, usernames, or endpoints.
+      render: text
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Privacy check
+      options:
+        - label: I confirmed I did not attach raw `garud.db` or unredacted logs/paths.
+          required: true

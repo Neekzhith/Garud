@@ -1,0 +1,124 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo registry and build artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check and test workspace
+        shell: pwsh
+        run: |
+          cargo check --workspace
+          cargo check -p garud-tray
+          cargo test --workspace
+
+      - name: Build release binaries
+        shell: pwsh
+        run: cargo build --release --workspace
+
+      - name: Resolve version
+        id: ver
+        shell: pwsh
+        run: |
+          $toml = Get-Content Cargo.toml -Raw
+          if ($toml -match 'version\s*=\s*"([^"]+)"') {
+            $v = $Matches[1]
+          } else {
+            throw "Could not parse workspace version from Cargo.toml"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "tag=v$v" >> $env:GITHUB_OUTPUT
+
+      - name: Ensure Inno Setup (iscc)
+        id: iscc
+        shell: pwsh
+        run: |
+          $found = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if (-not $found) {
+            foreach ($p in @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            )) {
+              if (Test-Path $p) { $found = $p; break }
+            }
+          } else {
+            $found = $found.Source
+          }
+          if (-not $found) {
+            choco install innosetup -y --no-progress
+            $found = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          }
+          if (-not (Test-Path $found)) {
+            throw "ISCC.exe not found after installation"
+          }
+          "path=$found" >> $env:GITHUB_OUTPUT
+
+      - name: Compile Inno Setup installer
+        shell: pwsh
+        run: |
+          & "${{ steps.iscc.outputs.path }}" "/DAppVersion=${{ steps.ver.outputs.version }}" installer\garud.iss
+
+      - name: Assemble portable zip and SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $v = "${{ steps.ver.outputs.version }}"
+          $dist = "dist"
+          $stage = Join-Path $dist "stage"
+          $zipName = "Garud-v$v-win64.zip"
+          $setupName = "Garud-Setup-v$v-win64.exe"
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "target\release\garud-ui.exe","target\release\garud-daemon.exe","target\release\garud.exe","LICENSE","README.md","BETA.md" -Destination $stage
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath (Join-Path $dist $zipName) -CompressionLevel Optimal
+          Remove-Item $stage -Recurse -Force
+
+          $lines = @()
+          foreach ($f in @($setupName, $zipName)) {
+            $p = Join-Path $dist $f
+            if (-not (Test-Path $p)) { throw "Missing artifact: $p" }
+            $h = (Get-FileHash -Path $p -Algorithm SHA256).Hash.ToLowerInvariant()
+            $lines += "$h  $f"
+          }
+          [System.IO.File]::WriteAllText((Resolve-Path $dist).Path + "\SHA256SUMS.txt", (($lines -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+
+      - name: Attest build provenance
+        uses: actions/attest@v4
+        with:
+          subject-path: |
+            dist/Garud-Setup-v${{ steps.ver.outputs.version }}-win64.exe
+            dist/Garud-v${{ steps.ver.outputs.version }}-win64.zip
+            dist/SHA256SUMS.txt
+
+      - name: Upload draft pre-release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          draft: true
+          prerelease: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/Garud-Setup-v${{ steps.ver.outputs.version }}-win64.exe
+            dist/Garud-v${{ steps.ver.outputs.version }}-win64.zip
+            dist/SHA256SUMS.txt

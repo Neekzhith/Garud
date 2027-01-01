@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="Illustrated previews of Garud Inspector, Per-App Firewall, and Floating Privacy Alerts with Numeric Tray Icons">
+  <defs>
+    <style>
+      .txt { font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+      .mono { font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; }
+      .alertPop { animation: floatPop 5.5s ease-in-out infinite; }
+      .trayGlow { animation: pulse 2.6s ease-in-out infinite; }
+      @keyframes floatPop {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-4px); }
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 0.7; }
+        50% { opacity: 1; }
+      }
+    </style>
+  </defs>
+
+  <rect x="0.75" y="0.75" width="1198.5" height="298.5" rx="14" fill="#0B0E14" stroke="#222B3A" stroke-width="1.5"/>
+
+  <!-- Panel 1: Forensic Inspector -->
+  <g transform="translate(20,20)">
+    <rect width="376" height="260" rx="12" fill="#131822" stroke="#222B3A"/>
+    <text class="mono" x="16" y="26" fill="#38BDF8" font-size="11" font-weight="700">FORENSIC INSPECTOR</text>
+    <rect x="16" y="42" width="32" height="32" rx="8" fill="#1D2636" stroke="#38BDF8" stroke-opacity="0.45"/>
+    <text class="mono" x="23" y="63" fill="#38BDF8" font-size="13" font-weight="700">EX</text>
+    <text class="txt" x="58" y="56" fill="#E6EAF2" font-size="14" font-weight="700">sample-app.exe</text>
+    <text class="mono" x="58" y="72" fill="#A5B0C2" font-size="11">PID 4820 · Signed</text>
+    <rect x="292" y="44" width="68" height="20" rx="10" fill="#10B981" fill-opacity="0.18" stroke="#10B981" stroke-opacity="0.5"/>
+    <text class="txt" x="307" y="58" fill="#10B981" font-size="10.5" font-weight="600">Verified</text>
+
+    <!-- Tabs -->
+    <text class="txt" x="16" y="98" fill="#38BDF8" font-size="11" font-weight="600">Details</text>
+    <line x1="16" y1="103" x2="54" y2="103" stroke="#38BDF8" stroke-width="2"/>
+    <text class="txt" x="72" y="98" fill="#A5B0C2" font-size="11">Sockets</text>
+    <text class="txt" x="130" y="98" fill="#A5B0C2" font-size="11">Firewall</text>
+    <text class="txt" x="188" y="98" fill="#A5B0C2" font-size="11">Locks</text>
+    <text class="txt" x="236" y="98" fill="#A5B0C2" font-size="11">Internals</text>
+
+    <!-- Adaptive 3+2 hardware tiles -->
+    <g transform="translate(16,116)">
+      <rect x="0" y="0" width="108" height="48" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="10" y="18" fill="#A5B0C2" font-size="10">CPU</text>
+      <text class="mono" x="10" y="38" fill="#38BDF8" font-size="14" font-weight="700">6.4%</text>
+
+      <rect x="118" y="0" width="108" height="48" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="128" y="18" fill="#A5B0C2" font-size="10">Memory</text>
+      <text class="mono" x="128" y="38" fill="#A855F7" font-size="14" font-weight="700">214 MB</text>
+
+      <rect x="236" y="0" width="108" height="48" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="246" y="18" fill="#A5B0C2" font-size="10">Disk R/W</text>
+      <text class="mono" x="246" y="38" fill="#FB923C" font-size="13.5" font-weight="700">1.8 MB/s</text>
+
+      <rect x="0" y="56" width="168" height="44" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="10" y="72" fill="#A5B0C2" font-size="10">Download</text>
+      <text class="mono" x="10" y="90" fill="#10B981" font-size="13" font-weight="700">↓ 420 KB/s</text>
+
+      <rect x="176" y="56" width="168" height="44" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="186" y="72" fill="#A5B0C2" font-size="10">Upload</text>
+      <text class="mono" x="186" y="90" fill="#2DD4BF" font-size="13" font-weight="700">↑ 38 KB/s</text>
+    </g>
+
+    <text class="mono" x="16" y="242" fill="#94A3B8" font-size="10.5">SHA-256 · PE metadata · DLLs · Privileges · Handles</text>
+  </g>
+
+  <!-- Panel 2: Reversible Firewall & IFEO Controls -->
+  <g transform="translate(412,20)">
+    <rect width="376" height="260" rx="12" fill="#131822" stroke="#222B3A"/>
+    <text class="mono" x="16" y="26" fill="#10B981" font-size="11" font-weight="700">FIREWALL &amp; REVERSIBLE CONTROLS</text>
+
+    <!-- Mode selector -->
+    <text class="txt" x="16" y="56" fill="#A5B0C2" font-size="11.5">Per-app WFP mode (dynamic session)</text>
+    <g transform="translate(16,66)">
+      <rect x="0" y="0" width="108" height="32" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="26" y="20" fill="#A5B0C2" font-size="11.5">Allow All</text>
+
+      <rect x="118" y="0" width="108" height="32" rx="8" fill="#F59E0B" fill-opacity="0.16" stroke="#F59E0B" stroke-opacity="0.6"/>
+      <text class="txt" x="142" y="20" fill="#F59E0B" font-size="11.5" font-weight="600">LAN Only</text>
+
+      <rect x="236" y="0" width="108" height="32" rx="8" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-opacity="0.6"/>
+      <text class="txt" x="249" y="20" fill="#EF4444" font-size="11.5" font-weight="600">Block Internet</text>
+    </g>
+
+    <!-- Action controls -->
+    <g transform="translate(16,118)">
+      <rect x="0" y="0" width="344" height="44" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <text class="txt" x="14" y="26" fill="#E6EAF2" font-size="12" font-weight="600">Launch block (IFEO)</text>
+      <rect x="176" y="10" width="76" height="24" rx="12" fill="#EF4444" fill-opacity="0.16" stroke="#EF4444" stroke-opacity="0.5"/>
+      <text class="txt" x="197" y="26" fill="#EF4444" font-size="10.5" font-weight="600">Block</text>
+      <rect x="258" y="10" width="76" height="24" rx="12" fill="#10B981" fill-opacity="0.18" stroke="#10B981" stroke-opacity="0.55"/>
+      <text class="txt" x="273" y="26" fill="#10B981" font-size="10.5" font-weight="600">Unblock</text>
+    </g>
+
+    <g transform="translate(16,174)">
+      <rect x="0" y="0" width="344" height="46" rx="8" fill="#0F141D" stroke="#222B3A"/>
+      <circle cx="22" cy="23" r="8" fill="#10B981" fill-opacity="0.2" stroke="#10B981"/>
+      <text class="txt" x="18.5" y="26.5" fill="#10B981" font-size="10" font-weight="700">✓</text>
+      <text class="txt" x="38" y="20" fill="#E6EAF2" font-size="11.5" font-weight="600">Anti-lockout guardrails active</text>
+      <text class="mono" x="38" y="36" fill="#94A3B8" font-size="10">Protected OS list · Left-Shift bypass · Dynamic WFP</text>
+    </g>
+
+    <text class="mono" x="16" y="242" fill="#94A3B8" font-size="10.5">Pause · End Tree · Power saver · File lock unlock</text>
+  </g>
+
+  <!-- Panel 3: Floating Privacy Alerts & Numeric Tray -->
+  <g transform="translate(804,20)">
+    <rect width="376" height="260" rx="12" fill="#131822" stroke="#222B3A"/>
+    <text class="mono" x="16" y="26" fill="#F43F5E" font-size="11" font-weight="700">DND-BYPASS ALERTS &amp; LIVE TRAY</text>
+
+    <!-- Floating alert popup card -->
+    <g class="alertPop" transform="translate(16,44)">
+      <rect width="344" height="84" rx="10" fill="#0F141D" stroke="#F43F5E" stroke-opacity="0.65" stroke-width="1.2"/>
+      <rect x="14" y="16" width="32" height="32" rx="8" fill="#F43F5E" fill-opacity="0.18"/>
+      <circle cx="30" cy="32" r="7" fill="none" stroke="#F43F5E" stroke-width="2"/>
+      <circle cx="30" cy="32" r="2.5" fill="#F43F5E"/>
+      <text class="txt" x="58" y="29" fill="#E6EAF2" font-size="13" font-weight="700">Camera Access Detected</text>
+      <text class="mono" x="58" y="46" fill="#A5B0C2" font-size="10.5">meeting-app.exe · bypasses Win DND</text>
+      <rect x="58" y="56" width="76" height="19" rx="9" fill="#1D2636" stroke="#334155"/>
+      <text class="txt" x="68" y="69" fill="#E6EAF2" font-size="9.5">See details</text>
+      <rect x="142" y="56" width="52" height="19" rx="9" fill="#EF4444" fill-opacity="0.2" stroke="#EF4444" stroke-opacity="0.5"/>
+      <text class="txt" x="155" y="69" fill="#EF4444" font-size="9.5" font-weight="600">Block</text>
+      <rect x="202" y="56" width="48" height="19" rx="9" fill="#1D2636" stroke="#334155"/>
+      <text class="txt" x="214" y="69" fill="#A5B0C2" font-size="9.5">Mute</text>
+    </g>
+
+    <!-- Live numeric tray icon strip -->
+    <text class="txt" x="16" y="162" fill="#A5B0C2" font-size="11">Independent numeric tray icons (DPI-aware)</text>
+    <g class="trayGlow" transform="translate(16,174)">
+      <!-- CPU -->
+      <rect x="0" y="0" width="48" height="44" rx="8" fill="#070A0F" stroke="#222B3A"/>
+      <text class="mono" x="13" y="25" fill="#E6EAF2" font-size="16" font-weight="700">24</text>
+      <rect x="6" y="34" width="36" height="4" rx="2" fill="#38BDF8"/>
+      <!-- RAM -->
+      <rect x="58" y="0" width="48" height="44" rx="8" fill="#070A0F" stroke="#222B3A"/>
+      <text class="mono" x="71" y="25" fill="#E6EAF2" font-size="16" font-weight="700">59</text>
+      <rect x="64" y="34" width="36" height="4" rx="2" fill="#A855F7"/>
+      <!-- GPU0 -->
+      <rect x="116" y="0" width="48" height="44" rx="8" fill="#070A0F" stroke="#222B3A"/>
+      <text class="mono" x="129" y="25" fill="#E6EAF2" font-size="16" font-weight="700">14</text>
+      <rect x="122" y="34" width="36" height="4" rx="2" fill="#2DD4BF"/>
+      <!-- GPU1 -->
+      <rect x="174" y="0" width="48" height="44" rx="8" fill="#070A0F" stroke="#222B3A"/>
+      <text class="mono" x="187" y="25" fill="#E6EAF2" font-size="16" font-weight="700">32</text>
+      <rect x="180" y="34" width="36" height="4" rx="2" fill="#5882FA"/>
+      <!-- Temp -->
+      <rect x="232" y="0" width="48" height="44" rx="8" fill="#070A0F" stroke="#222B3A"/>
+      <text class="mono" x="245" y="25" fill="#E6EAF2" font-size="16" font-weight="700">57</text>
+      <rect x="238" y="34" width="36" height="4" rx="2" fill="#F59E0B"/>
+      <!-- Net -->
+      <rect x="290" y="0" width="54" height="44" rx="8" fill="#070A0F" stroke="#222B3A"/>
+      <text class="mono" x="298" y="24" fill="#E6EAF2" font-size="13" font-weight="700">24M</text>
+      <rect x="296" y="34" width="42" height="4" rx="2" fill="#10B981"/>
+    </g>
+
+    <text class="mono" x="16" y="242" fill="#94A3B8" font-size="10.5">Cam · Mic · Loc · Unsigned · New Conn · Temp</text>
+  </g>
+</svg>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Garud driver-free architecture and privilege boundary diagram">
+  <defs>
+    <style>
+      .bg { fill: #0B0E14; }
+      .border { stroke: #222B3A; }
+      .box { fill: #131822; stroke: #2A3649; stroke-width: 1.2; }
+      .boxHi { fill: #101E2C; stroke: #38BDF8; stroke-opacity: 0.55; stroke-width: 1.4; }
+      .boxWarn { fill: #1F170D; stroke: #F59E0B; stroke-opacity: 0.55; stroke-width: 1.2; }
+      .boxSafe { fill: #0E1F1A; stroke: #10B981; stroke-opacity: 0.55; stroke-width: 1.2; }
+      .title { fill: #E6EAF2; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; font-weight: 700; }
+      .sub { fill: #A5B0C2; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif; }
+      .mono { font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; }
+      .pipeLine { stroke: #38BDF8; stroke-width: 2; stroke-dasharray: 6 6; animation: flowDash 1.8s linear infinite; }
+      .pipeGreen { stroke: #10B981; stroke-width: 2; stroke-dasharray: 6 6; animation: flowDash 2.2s linear infinite; }
+      .pipeAmber { stroke: #F59E0B; stroke-width: 2; stroke-dasharray: 6 6; animation: flowDash 2.6s linear infinite; }
+
+      @media (prefers-color-scheme: light) {
+        .bg { fill: #F4F7FB; }
+        .border { stroke: #CFD8E3; }
+        .box { fill: #FFFFFF; stroke: #CBD5E1; }
+        .boxHi { fill: #E0F2FE; stroke: #0284C7; stroke-opacity: 0.6; }
+        .boxWarn { fill: #FEF3C7; stroke: #D97706; stroke-opacity: 0.55; }
+        .boxSafe { fill: #DCFCE7; stroke: #16A34A; stroke-opacity: 0.55; }
+        .title { fill: #1B2430; }
+        .sub { fill: #526071; }
+      }
+
+      @keyframes flowDash {
+        from { stroke-dashoffset: 24; }
+        to { stroke-dashoffset: 0; }
+      }
+    </style>
+  </defs>
+
+  <rect class="bg border" x="0.75" y="0.75" width="1198.5" height="278.5" rx="14" stroke-width="1.5"/>
+
+  <!-- Column labels -->
+  <text class="mono" x="34" y="30" fill="#64748B" font-size="11" font-weight="700">1. INBOX WINDOWS APIS</text>
+  <text class="mono" x="304" y="30" fill="#38BDF8" font-size="11" font-weight="700">2. PRIVILEGED ENGINE</text>
+  <text class="mono" x="598" y="30" fill="#F59E0B" font-size="11" font-weight="700">3. LOCAL NAMED PIPE</text>
+  <text class="mono" x="886" y="30" fill="#10B981" font-size="11" font-weight="700">4. UNPRIVILEGED CLIENTS</text>
+
+  <!-- 1. Windows APIs -->
+  <g transform="translate(24,48)">
+    <rect class="box" width="224" height="202" rx="12"/>
+    <text class="title" x="18" y="30" font-size="14">Signed OS User-Mode</text>
+    <text class="sub" x="18" y="48" font-size="11.5">Zero custom .sys drivers</text>
+    <g transform="translate(18,68)">
+      <rect x="0" y="0" width="188" height="26" rx="6" fill="#38BDF8" fill-opacity="0.12" stroke="#38BDF8" stroke-opacity="0.35"/>
+      <text class="mono" x="10" y="17" fill="#38BDF8" font-size="11">ETW (Process · Disk · Net)</text>
+
+      <rect x="0" y="34" width="188" height="26" rx="6" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-opacity="0.35"/>
+      <text class="mono" x="10" y="51" fill="#10B981" font-size="11">WFP (Dynamic session)</text>
+
+      <rect x="0" y="68" width="188" height="26" rx="6" fill="#A855F7" fill-opacity="0.12" stroke="#A855F7" stroke-opacity="0.35"/>
+      <text class="mono" x="10" y="85" fill="#A855F7" font-size="11">Win32 · SCM · Registry</text>
+
+      <rect x="0" y="102" width="188" height="26" rx="6" fill="#FB923C" fill-opacity="0.12" stroke="#FB923C" stroke-opacity="0.35"/>
+      <text class="mono" x="10" y="119" fill="#FB923C" font-size="11">NtQuerySystemInformation</text>
+    </g>
+  </g>
+
+  <!-- Animated flow 1 -> 2 -->
+  <line class="pipeLine" x1="250" y1="149" x2="292" y2="149"/>
+  <polygon points="288,144 298,149 288,154" fill="#38BDF8"/>
+
+  <!-- 2. garud-daemon -->
+  <g transform="translate(298,48)">
+    <rect class="boxHi" width="244" height="202" rx="12"/>
+    <text class="title" x="18" y="30" font-size="14.5">garud-daemon.exe</text>
+    <text class="mono" x="18" y="48" fill="#38BDF8" font-size="11">GarudService · LocalSystem</text>
+    <text class="sub" x="18" y="74" font-size="11.5">• 1 Hz telemetry &amp; history rollups</text>
+    <text class="sub" x="18" y="94" font-size="11.5">• Privacy &amp; Authenticode checks</text>
+    <text class="sub" x="18" y="114" font-size="11.5">• Dynamic WFP (fails open on exit)</text>
+    <text class="sub" x="18" y="134" font-size="11.5">• Protected allowlist + L-Shift bypass</text>
+    <rect x="18" y="152" width="208" height="34" rx="8" fill="#0B0E14" fill-opacity="0.4" stroke="#38BDF8" stroke-opacity="0.3"/>
+    <text class="mono" x="28" y="167" fill="#94A3B8" font-size="10">State (SYSTEM/Admins only):</text>
+    <text class="mono" x="28" y="180" fill="#E6EAF2" font-size="10">%ProgramData%\Garud  or  data\</text>
+  </g>
+
+  <!-- Animated flow 2 -> 3 -->
+  <line class="pipeAmber" x1="544" y1="149" x2="586" y2="149"/>
+  <polygon points="582,144 592,149 582,154" fill="#F59E0B"/>
+
+  <!-- 3. Named Pipe Trust Boundary -->
+  <g transform="translate(592,48)">
+    <rect class="boxWarn" width="234" height="202" rx="12"/>
+    <text class="title" x="18" y="30" font-size="14">\\.\pipe\garud_ipc</text>
+    <text class="mono" x="18" y="48" fill="#F59E0B" font-size="10.5">No remote clients · Protected DACL</text>
+
+    <rect x="16" y="66" width="202" height="54" rx="8" fill="#10B981" fill-opacity="0.12" stroke="#10B981" stroke-opacity="0.45"/>
+    <text class="mono" x="26" y="84" fill="#10B981" font-size="10.5" font-weight="700">INTERACTIVE USER (IU)</text>
+    <text class="sub" x="26" y="100" font-size="10.5">Read-only telemetry, history,</text>
+    <text class="sub" x="26" y="113" font-size="10.5">rules, events &amp; file-lock lookup</text>
+
+    <rect x="16" y="130" width="202" height="58" rx="8" fill="#EF4444" fill-opacity="0.12" stroke="#EF4444" stroke-opacity="0.45"/>
+    <text class="mono" x="26" y="148" fill="#EF4444" font-size="10.5" font-weight="700">ADMIN TOKEN REQUIRED</text>
+    <text class="sub" x="26" y="164" font-size="10.5">Kill, Suspend, IFEO, Firewall,</text>
+    <text class="sub" x="26" y="177" font-size="10.5">Rules, Unlock · audited PID+SID</text>
+  </g>
+
+  <!-- Animated flow 3 -> 4 -->
+  <line class="pipeGreen" x1="828" y1="98" x2="872" y2="88"/>
+  <line class="pipeGreen" x1="828" y1="149" x2="872" y2="149"/>
+  <line class="pipeGreen" x1="828" y1="200" x2="872" y2="210"/>
+
+  <!-- 4. Clients -->
+  <g transform="translate(876,48)">
+    <rect class="boxSafe" y="0" width="300" height="68" rx="10"/>
+    <text class="title" x="16" y="25" font-size="13.5">garud-ui.exe</text>
+    <text class="mono" x="16" y="42" fill="#10B981" font-size="10">#![forbid(unsafe_code)] · wgpu DX12</text>
+    <text class="sub" x="16" y="57" font-size="10.5">Config in %LOCALAPPDATA%\Garud · Admin handoff</text>
+
+    <rect class="box" y="78" width="300" height="56" rx="10"/>
+    <text class="title" x="16" y="102" font-size="13">garud-tray &amp; garud-snap</text>
+    <text class="sub" x="16" y="120" font-size="10.5">Numeric icons · DND-bypass alerts · Snap Layouts</text>
+
+    <rect class="box" y="144" width="300" height="58" rx="10"/>
+    <text class="title" x="16" y="168" font-size="13">garud.exe (CLI &amp; MCP)</text>
+    <text class="mono" x="16" y="186" fill="#A5B0C2" font-size="10">#![forbid(unsafe_code)] · read-only stdio MCP</text>
+  </g>
+</svg>

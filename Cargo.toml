@@ -1,0 +1,30 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core-ipc",
+    "crates/garud-daemon",
+    "crates/garud-ui",
+    "crates/garud-cli",
+    "crates/garud-snap",
+    "crates/garud-tray",
+]
+
+[workspace.package]
+version = "0.1.0-beta.1"
+edition = "2021"
+rust-version = "1.77"
+license = "GPL-3.0-only"
+repository = "https://github.com/Neekzhith/Garud"
+
+[workspace.dependencies]
+core-ipc = { path = "crates/core-ipc" }
+garud-snap = { path = "crates/garud-snap" }
+garud-tray = { path = "crates/garud-tray" }
+serde = { version = "1", features = ["derive"] }
+bincode = "1.3"
+# Reason: AGENTS.md Rule Set 1.1 requires rusqlite with the bundled SQLite.
+rusqlite = { version = "0.44", features = ["bundled"] }
+# Reason: minimal Win32 FFI bindings for inbox user-mode APIs used by garud-daemon.
+windows-sys = "0.101"
+# Reason: parse rules.toml (AGENTS.md Module E) and report errors with a line number.
+toml = "0.8"
