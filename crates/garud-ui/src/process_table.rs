@@ -273,9 +273,68 @@ pub(crate) fn clean_publisher_label(publisher: Option<&str>) -> Option<&str> {
         .filter(|s| !s.is_empty() && *s != "_")
 }
 
+/// Normalizes an executable path or filename to a lowercase bare name for
+/// consistent IFEO disabled-state lookup across `Apps`, `Monitor`, and `Inspector`.
+pub(crate) fn is_app_ifeo_blocked(exe_or_path: &str, disabled_apps: &HashSet<String>) -> bool {
+    let key = process_name(exe_or_path).trim().to_ascii_lowercase();
+    !key.is_empty() && disabled_apps.contains(&key)
+}
+
+/// Parses stdout from `reg query "HKLM\...\Image File Execution Options" /s /v Debugger`
+/// and returns lowercase `.exe` basenames blocked by Garud's `cmd.exe /c exit` marker.
+pub(crate) fn parse_garud_ifeo_blocks(reg_stdout: &str) -> HashSet<String> {
+    let mut blocked = HashSet::new();
+    let mut current_exe: Option<String> = None;
+    for raw_line in reg_stdout.lines() {
+        let line = raw_line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if line
+            .to_ascii_uppercase()
+            .starts_with("HKEY_LOCAL_MACHINE\\")
+        {
+            let name = process_name(line).trim().to_ascii_lowercase();
+            current_exe = (name.ends_with(".exe") && name.len() >= 5).then_some(name);
+            continue;
+        }
+        if line.to_ascii_lowercase().starts_with("debugger") {
+            let norm = line.to_ascii_lowercase().replace('/', "\\");
+            let collapsed = norm.split_whitespace().collect::<Vec<_>>().join(" ");
+            if collapsed.ends_with("cmd.exe \\c exit") {
+                if let Some(exe) = current_exe.take() {
+                    blocked.insert(exe);
+                }
+            }
+        }
+    }
+    blocked
+}
+
+/// Read-only safe scan of Garud-owned IFEO launch blocks in HKLM (zero `unsafe`,
+/// zero protocol bump, `CREATE_NO_WINDOW`).
+pub(crate) fn scan_garud_ifeo_blocks() -> HashSet<String> {
+    let mut cmd = std::process::Command::new("reg");
+    cmd.args([
+        "query",
+        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options",
+        "/s",
+        "/v",
+        "Debugger",
+    ]);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    let Ok(out) = cmd.output() else {
+        return HashSet::new();
+    };
+    parse_garud_ifeo_blocks(&String::from_utf8_lossy(&out.stdout))
+}
+
 fn is_record_disabled(record: &ProcessRecord, state: &ProcessTableState) -> bool {
-    let exe_lc = process_name(&record.image_path).to_ascii_lowercase();
-    if state.disabled_apps.contains(&exe_lc) {
+    if is_app_ifeo_blocked(&record.image_path, &state.disabled_apps) {
         return true;
     }
     if let Some(pub_name) = clean_publisher_label(record.publisher.as_deref()) {
@@ -1350,7 +1409,7 @@ pub fn render_process_table(
                             && !ui
                                 .ctx()
                                 .input(|i| i.pointer.interact_pos())
-                                .is_some_and(|p| area_resp.response.rect.contains(p));
+                                .is_some_and(|p| area_resp.response.rect.expand(2.0).contains(p));
                         if esc || outside_click {
                             close_menu = true;
                         }
@@ -1546,14 +1605,20 @@ fn render_row_actions_menu(
         }
     }
 
+    let can_ifeo = !item.protected && !item.is_system;
+    let ifeo_disabled_tip = if item.protected || item.is_system {
+        Some("Protected Windows process — action disabled")
+    } else {
+        None
+    };
     if item.is_disabled {
         if menu_item_btn(
             ui,
             theme,
             "Unblock launch",
             theme.palette.success,
-            can_control,
-            disabled_tip.or(Some("Re-enable launches and remove Garud's IFEO block")),
+            can_ifeo,
+            ifeo_disabled_tip.or(Some("Re-enable launches and remove Garud's IFEO block")),
         ) {
             background.send(UiCommand::EnableApp {
                 image_name: item.name.to_string(),
@@ -1571,8 +1636,8 @@ fn render_row_actions_menu(
                 "Block launch"
             },
             theme.palette.danger,
-            can_control,
-            disabled_tip.or(Some(
+            can_ifeo,
+            ifeo_disabled_tip.or(Some(
                 "Click twice to block this app from launching. Use Access dropdown for network blocking.",
             )),
         ) {
@@ -2996,6 +3061,27 @@ mod tests {
 
         state.icon_textures.insert(r"c:\apps\a.exe".to_string(), None);
         assert!(state.collect_missing_icon_requests(&procs).is_empty());
+    }
+
+    #[test]
+    fn ifeo_block_lookup_and_reg_parser_match_garud_probe() {
+        let reg_out = "\
+HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\garud-probe.exe\n\
+    Debugger    REG_SZ    C:\\WINDOWS\\System32\\cmd.exe /c exit\n\
+\n\
+HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Image File Execution Options\\other.exe\n\
+    Debugger    REG_SZ    C:\\Tools\\mydbg.exe\n\
+";
+        let mut parsed = parse_garud_ifeo_blocks(reg_out);
+        assert!(parsed.contains("garud-probe.exe"));
+        assert!(!parsed.contains("other.exe"));
+        assert!(is_app_ifeo_blocked(r"D:\Temp\garud-probe.exe", &parsed));
+        assert!(is_app_ifeo_blocked("GARUD-PROBE.EXE", &parsed));
+        assert!(!is_app_ifeo_blocked(r"D:\Temp\other.exe", &parsed));
+
+        // Flipping back to unblocked removes lookup match immediately.
+        parsed.remove("garud-probe.exe");
+        assert!(!is_app_ifeo_blocked(r"D:\Temp\garud-probe.exe", &parsed));
     }
 
     #[test]

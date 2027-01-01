@@ -775,6 +775,8 @@ pub fn render_apps_directory(
     }
 
     let mut event_out: Option<TableEvent> = None;
+    let prev_app_menu = state.open_app_menu.as_ref().map(|(k, _)| k.clone());
+    let prev_pub_menu = state.open_pub_menu.as_ref().map(|(k, _)| k.clone());
     let outer_w = ui.available_width().max(120.0);
     let inner_w = (outer_w - 22.0).max(90.0);
 
@@ -885,11 +887,14 @@ pub fn render_apps_directory(
                             }
                         });
                 });
-            if close
-                || ui.input(|i| i.key_pressed(egui::Key::Escape))
-                || (area.response.clicked_elsewhere()
-                    && ui.input(|i| i.pointer.any_pressed()))
-            {
+            let opened_this_frame = prev_app_menu.as_deref() != Some(app_id.as_str());
+            let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
+            let outside_click = !opened_this_frame
+                && ui.input(|i| i.pointer.any_click())
+                && !ui
+                    .input(|i| i.pointer.interact_pos())
+                    .is_some_and(|p| area.response.rect.expand(2.0).contains(p));
+            if close || esc || outside_click {
                 state.open_app_menu = None;
                 state.armed_app_action = None;
             }
@@ -919,11 +924,14 @@ pub fn render_apps_directory(
                             }
                         });
                 });
-            if close
-                || ui.input(|i| i.key_pressed(egui::Key::Escape))
-                || (area.response.clicked_elsewhere()
-                    && ui.input(|i| i.pointer.any_pressed()))
-            {
+            let opened_this_frame = prev_pub_menu.as_deref() != Some(pub_key.as_str());
+            let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
+            let outside_click = !opened_this_frame
+                && ui.input(|i| i.pointer.any_click())
+                && !ui
+                    .input(|i| i.pointer.interact_pos())
+                    .is_some_and(|p| area.response.rect.expand(2.0).contains(p));
+            if close || esc || outside_click {
                 state.open_pub_menu = None;
                 state.armed_pub_action = None;
             }

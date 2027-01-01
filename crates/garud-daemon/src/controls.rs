@@ -55,6 +55,13 @@ pub(crate) fn unix_ms() -> i64 {
         .unwrap_or(0)
 }
 
+/// Returns `true` when `path_or_name` refers to one of Garud's own binaries,
+/// preventing accidental self-kill, self-suspend, or self-IFEO lockout.
+pub fn is_garud_binary(path_or_name: &str) -> bool {
+    let name = file_name(path_or_name).to_ascii_lowercase();
+    matches!(name.as_str(), "garud-daemon.exe" | "garud-ui.exe" | "garud.exe")
+}
+
 /// Pure allowlist and bypass check. Kept separate so tests cover it directly.
 pub fn refusal_reason(
     image_path: &str,
@@ -72,6 +79,13 @@ pub fn refusal_reason(
         return Some(IpcError::new(
             ErrorCode::ProtectedProcess,
             format!("{label} is on the protected process allowlist and cannot be changed"),
+        ));
+    }
+    if is_garud_binary(image_path) || is_garud_binary(name) {
+        let label = if name.is_empty() { image_path } else { name };
+        return Some(IpcError::new(
+            ErrorCode::Refused,
+            format!("{label} belongs to Garud and cannot be killed, suspended, or launch-blocked"),
         ));
     }
     None
@@ -428,6 +442,14 @@ pub fn enable_app(shared: &Shared, image_name: &str) -> Response {
             return Err(bypass_error());
         }
         let name = validate_ifeo_image_name(image_name)?;
+        // Allow EnableApp to revert Garud's own binaries if ever externally blocked,
+        // while still honoring passive bypass and protected OS allowlist.
+        if is_protected_process(&name) {
+            return Err(IpcError::new(
+                ErrorCode::ProtectedProcess,
+                format!("{name} is on the protected process allowlist and cannot be changed"),
+            ));
+        }
         match delete_ifeo_debugger(&name, is_garud_ifeo_command) {
             Ok(IfeoCleanup::Removed) | Ok(IfeoCleanup::Absent) => {}
             Ok(IfeoCleanup::SkippedThirdParty(cmd)) => {
@@ -527,6 +549,14 @@ mod tests {
         assert_eq!(err.code, ErrorCode::ProtectedProcess);
 
         assert!(refusal_reason(r"C:\Apps\demo.exe", "demo.exe", false).is_none());
+        for own in [
+            r"C:\Program Files\Garud\garud-daemon.exe",
+            r"C:\Program Files\Garud\garud-ui.exe",
+            r"C:\Program Files\Garud\garud.exe",
+        ] {
+            let err = refusal_reason(own, "", false).expect("garud binary must be refused");
+            assert_eq!(err.code, ErrorCode::Refused);
+        }
     }
 
     #[test]

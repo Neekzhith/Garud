@@ -4723,6 +4723,43 @@ mod tests {
     }
 
     #[test]
+    fn exited_event_record_builds_selectable_record_only_for_exited_exe() {
+        let pin = EventPin {
+            timestamp_ms: 1_700_000_000_000,
+            kind: core_ipc::EventKind::UnsignedLaunch,
+            subject: "garud-probe.exe".to_string(),
+            detail: "Started unsigned (PID 7777)".to_string(),
+        };
+        let ev = ResolvedEvent {
+            pin: &pin,
+            proc_rec: None,
+            app_name: Some("garud-probe.exe".to_string()),
+            publisher_label: Some("Unsigned".to_string()),
+            is_unsigned: true,
+        };
+        let rec = exited_event_record(&ev).expect("exited .exe must be selectable");
+        assert_eq!(rec.pid, 7777);
+        assert_eq!(rec.image_path, "garud-probe.exe");
+        assert!(rec.end_time_ms.is_some());
+        assert_eq!(rec.publisher, None);
+
+        // Non-.exe entries stay non-selectable.
+        let ev_bad = ResolvedEvent {
+            pin: &pin,
+            proc_rec: None,
+            app_name: Some("not-an-app".to_string()),
+            publisher_label: ev.publisher_label.clone(),
+            is_unsigned: true,
+        };
+        assert!(exited_event_record(&ev_bad).is_none());
+        let ev_live = ResolvedEvent {
+            proc_rec: Some(&rec),
+            ..ev
+        };
+        assert!(exited_event_record(&ev_live).is_none());
+    }
+
+    #[test]
     fn events_tooltip_detail_and_single_launch_avoid_unknown_and_repetition() {
         let exited_unsigned = EventPin {
             timestamp_ms: 1_700_000_000_000,
@@ -5300,6 +5337,42 @@ pub fn event_filter_options(
     (apps_vec, pubs_vec)
 }
 
+/// Builds a minimal exited `ProcessRecord` for an `Events` row whose live
+/// process already exited, so users can open Inspector and toggle `Block launch` /
+/// `Unblock launch` (while keeping live actions disabled).
+pub fn exited_event_record(ev: &ResolvedEvent<'_>) -> Option<ProcessRecord> {
+    if ev.proc_rec.is_some() {
+        return None;
+    }
+    let exe = ev.app_name.as_deref()?.trim();
+    if exe.len() < 5 || !exe.to_ascii_lowercase().ends_with(".exe") {
+        return None;
+    }
+    let pid = event_pid_hint(&ev.pin.detail).unwrap_or(0);
+    Some(ProcessRecord {
+        pid,
+        parent_pid: 0,
+        image_path: exe.to_string(),
+        command_line: String::new(),
+        working_directory: String::new(),
+        start_time_ms: ev.pin.timestamp_ms,
+        end_time_ms: Some(ev.pin.timestamp_ms),
+        exit_code: None,
+        user: String::new(),
+        session_id: 0,
+        integrity: core_ipc::IntegrityLevel::Medium,
+        signature: if ev.is_unsigned {
+            core_ipc::SignatureStatus::Unsigned
+        } else {
+            core_ipc::SignatureStatus::Verified
+        },
+        publisher: ev
+            .publisher_label
+            .clone()
+            .filter(|p| !p.eq_ignore_ascii_case("Unsigned")),
+    })
+}
+
 /// Standalone chronological Events timeline view (no graph or scrubber).
 #[allow(clippy::too_many_arguments)]
 pub fn render_events_view(
@@ -5315,6 +5388,7 @@ pub fn render_events_view(
     show_launch_summaries: bool,
     now_ms: i64,
     select_process: &mut Option<ProcessKey>,
+    select_exited: &mut Option<ProcessRecord>,
     restore_cleared: &mut bool,
     delete_pin: &mut Option<(i64, String)>,
     show_header: bool,
@@ -5439,7 +5513,8 @@ pub fn render_events_view(
                         }
                         exe
                     });
-                    let row_clickable = ev.proc_rec.is_some();
+                    let exited_candidate = exited_event_record(ev);
+                    let row_clickable = ev.proc_rec.is_some() || exited_candidate.is_some();
                     let badge = crate::icons::event_badge(theme, pin.kind);
                     let right_label = event_kind_label(pin.kind);
                     let subtitle = calm_event_subtitle(pin);
@@ -5673,6 +5748,8 @@ pub fn render_events_view(
                     if row_resp.clicked() {
                         if let Some(p) = ev.proc_rec {
                             *select_process = Some((p.pid, p.start_time_ms));
+                        } else if let Some(ex) = exited_candidate {
+                            *select_exited = Some(ex);
                         }
                     }
                     ui.add_space(2.0);

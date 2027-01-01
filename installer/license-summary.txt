@@ -1,0 +1,23 @@
+Garud v0.1.0-beta.1 — License & Warranty Summary
+
+Garud is free, open-source software licensed under the
+GNU General Public License v3.0 (GPL-3.0-only).
+
+  * No acceptance required
+    Per GPLv3 Section 9, you do not have to accept a license
+    just to install or run Garud. You are only bound by it
+    if you modify or redistribute Garud.
+
+  * No warranty
+    Garud is provided "as is", without warranty of any kind,
+    to the extent permitted by applicable law.
+
+  * Pre-release beta & privacy
+    v0.1.0-beta.1 binaries are currently unsigned. Garud
+    collects zero telemetry. GitHub Releases is contacted
+    only if you opt in on the Choose Options page or click
+    "Check for updates" in Customize.
+
+  * Full license text
+    The complete, verbatim GNU General Public License v3.0
+    is installed alongside the app as LICENSE.

@@ -1392,15 +1392,20 @@ pub fn compact_event_line(pin: &EventPin) -> String {
 pub fn local_offset_seconds() -> i64 {
     static OFFSET: OnceLock<i64> = OnceLock::new();
     *OFFSET.get_or_init(|| {
-        let Ok(out) = std::process::Command::new("reg")
-            .args([
-                "query",
-                r"HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation",
-                "/v",
-                "ActiveTimeBias",
-            ])
-            .output()
-        else {
+        let mut cmd = std::process::Command::new("reg");
+        cmd.args([
+            "query",
+            r"HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation",
+            "/v",
+            "ActiveTimeBias",
+        ]);
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            // CREATE_NO_WINDOW prevents flashing a console window from the GUI app.
+            cmd.creation_flags(0x0800_0000);
+        }
+        let Ok(out) = cmd.output() else {
             return 0;
         };
         let stdout = String::from_utf8_lossy(&out.stdout);

@@ -443,7 +443,66 @@ fn paint_search_icon(painter: &egui::Painter, center: egui::Pos2, color: egui::C
     );
 }
 
-/// 3. Hold to confirm: requires ~0.6s press-and-hold with a smooth progress fill.
+/// Pure press-and-hold state machine shared by hold-to-confirm buttons.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct HoldConfirmState {
+    pub started_at: Option<f64>,
+    pub fired_this_press: bool,
+}
+
+/// Advances `state` for one frame. Returns `(progress_0_to_1, triggered_this_frame)`.
+/// Fires **exactly once** per press once held for `hold_secs`, and resets cleanly
+/// when released early or after completion.
+pub fn advance_hold_state(
+    state: &mut HoldConfirmState,
+    now: f64,
+    is_down: bool,
+    hold_secs: f32,
+) -> (f32, bool) {
+    if !is_down {
+        *state = HoldConfirmState::default();
+        return (0.0, false);
+    }
+    if state.fired_this_press {
+        return (1.0, false);
+    }
+    let t0 = *state.started_at.get_or_insert(now);
+    let elapsed = (now - t0).max(0.0) as f32;
+    let progress = (elapsed / hold_secs.max(0.01)).clamp(0.0, 1.0);
+    if progress >= 1.0 {
+        state.fired_this_press = true;
+        (1.0, true)
+    } else {
+        (progress, false)
+    }
+}
+
+/// Steps hold-to-confirm state inside `egui::Context` temp storage using one
+/// consistent type (`HoldConfirmState`), requesting continuous repaints while held.
+pub fn step_hold_confirm(
+    ui: &egui::Ui,
+    id: egui::Id,
+    is_down: bool,
+    hold_secs: f32,
+) -> (f32, bool) {
+    let mut state: HoldConfirmState = ui
+        .data_mut(|d| d.get_temp::<HoldConfirmState>(id))
+        .unwrap_or_default();
+    let now = ui.input(|i| i.time);
+    let (progress, triggered) = advance_hold_state(&mut state, now, is_down, hold_secs);
+    if is_down {
+        ui.data_mut(|d| d.insert_temp::<HoldConfirmState>(id, state));
+        if !state.fired_this_press {
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_millis(16));
+        }
+    } else {
+        ui.data_mut(|d| d.remove::<HoldConfirmState>(id));
+    }
+    (progress, triggered)
+}
+
+/// 3. Hold to confirm: requires ~0.6s press-and-hold with immediate visual feedback.
 pub fn hold_to_confirm_button(
     ui: &mut egui::Ui,
     theme: &Theme,
@@ -453,8 +512,6 @@ pub fn hold_to_confirm_button(
 ) -> bool {
     const HOLD_SECS: f32 = 0.6;
     let id = ui.scope_id().with(id_salt);
-    let mut start: Option<f64> = ui.data_mut(|d| d.get_temp(id));
-    let mut triggered = false;
 
     let galley = ui.painter().layout_no_wrap(
         label.to_string(),
@@ -464,28 +521,20 @@ pub fn hold_to_confirm_button(
     let desired = galley.size() + egui::vec2(20.0, 10.0);
     let (rect, resp) = ui.allocate_exact_size(desired, egui::Sense::click_and_drag());
 
-    let now = ui.input(|i| i.time);
     let is_down = resp.is_pointer_button_down_on();
-    if is_down {
-        let t0 = *start.get_or_insert(now);
-        let elapsed = (now - t0) as f32;
-        let progress = (elapsed / HOLD_SECS).clamp(0.0, 1.0);
-        if progress >= 1.0 {
-            triggered = true;
-            start = None;
-        } else {
-            ui.ctx().request_repaint();
-        }
-        ui.data_mut(|d| d.insert_temp(id, start));
-        paint_hold_button(ui, theme, rect, label, holding_label, progress, true);
-    } else {
-        if start.is_some() {
-            ui.data_mut(|d| d.remove::<Option<f64>>(id));
-        }
-        paint_hold_button(ui, theme, rect, label, holding_label, 0.0, resp.hovered());
-    }
+    let (progress, triggered) = step_hold_confirm(ui, id, is_down, HOLD_SECS);
+    paint_hold_button(
+        ui,
+        theme,
+        rect,
+        label,
+        holding_label,
+        progress,
+        is_down,
+        resp.hovered(),
+    );
 
-    resp.on_hover_text("Click and hold briefly to confirm");
+    resp.on_hover_text("Press and hold ~0.6s to confirm");
     triggered
 }
 
@@ -496,32 +545,57 @@ fn paint_hold_button(
     label: &str,
     holding_label: &str,
     progress: f32,
+    is_down: bool,
     hovered: bool,
 ) {
     let painter = ui.painter();
     let corner = egui::CornerRadius::same(8);
-    let bg = if hovered {
+    let active = is_down || progress > 0.0;
+    let bg = if active {
+        theme.palette.danger.gamma_multiply(0.24)
+    } else if hovered {
         theme.palette.danger.gamma_multiply(0.18)
     } else {
         theme.palette.danger.gamma_multiply(0.10)
     };
     painter.rect_filled(rect, corner, bg);
+    painter.rect_stroke(
+        rect,
+        corner,
+        egui::Stroke::new(
+            if active { 1.5 } else { 1.0 },
+            theme.palette.danger.gamma_multiply(if active {
+                0.85
+            } else if hovered {
+                0.45
+            } else {
+                0.25
+            }),
+        ),
+        egui::StrokeKind::Inside,
+    );
 
-    if progress > 0.0 {
+    if active {
+        // Immediate visible starter fill from frame 1 so holding never looks dead.
+        let shown = progress.max(0.08);
         let fill_rect = egui::Rect::from_min_size(
             rect.min,
-            egui::vec2(rect.width() * progress, rect.height()),
+            egui::vec2(rect.width() * shown, rect.height()),
         );
-        painter.rect_filled(fill_rect, corner, theme.palette.danger.gamma_multiply(0.35));
+        painter.rect_filled(fill_rect, corner, theme.palette.danger.gamma_multiply(0.45));
     }
 
-    let text = if progress > 0.0 { holding_label } else { label };
+    let text = if active { holding_label } else { label };
     painter.text(
         rect.center(),
         egui::Align2::CENTER_CENTER,
         text,
         egui::FontId::proportional(12.5),
-        theme.palette.danger,
+        if active {
+            theme.palette.text
+        } else {
+            theme.palette.danger
+        },
     );
 }
 
@@ -749,4 +823,65 @@ pub fn origin_menu_styled<R>(
             add_items(ui)
         })
         .map(|inner| inner.inner)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hold_confirm_advances_fires_once_and_resets_on_release() {
+        let mut st = HoldConfirmState::default();
+        let (p0, fire0) = advance_hold_state(&mut st, 10.0, true, 0.6);
+        assert_eq!(p0, 0.0);
+        assert!(!fire0);
+        let (p1, fire1) = advance_hold_state(&mut st, 10.3, true, 0.6);
+        assert!((p1 - 0.5).abs() < 1e-4);
+        assert!(!fire1);
+        // Early release resets cleanly
+        let (p_rel, fire_rel) = advance_hold_state(&mut st, 10.4, false, 0.6);
+        assert_eq!(p_rel, 0.0);
+        assert!(!fire_rel);
+        assert_eq!(st, HoldConfirmState::default());
+
+        // Full hold fires once at >= 0.6s and never re-fires while still held
+        let (_, f1) = advance_hold_state(&mut st, 20.0, true, 0.6);
+        let (_, f2) = advance_hold_state(&mut st, 20.3, true, 0.6);
+        let (p_done, f3) = advance_hold_state(&mut st, 20.6, true, 0.6);
+        let (p_held, f4) = advance_hold_state(&mut st, 21.5, true, 0.6);
+        assert!(!f1 && !f2 && f3 && !f4);
+        assert_eq!(p_done, 1.0);
+        assert_eq!(p_held, 1.0);
+
+        // Release resets so a subsequent hold can fire again
+        let _ = advance_hold_state(&mut st, 21.6, false, 0.6);
+        let (_, f5) = advance_hold_state(&mut st, 22.0, true, 0.6);
+        let (_, f6) = advance_hold_state(&mut st, 22.65, true, 0.6);
+        assert!(!f5 && f6);
+    }
+
+    #[test]
+    fn step_hold_confirm_persists_state_in_egui_ctx() {
+        let ctx = egui::Context::default();
+        let id = egui::Id::unique("test_hold_confirm");
+        let run_frame = |time: f64, is_down: bool| -> (f32, bool) {
+            let mut input = egui::RawInput::default();
+            input.time = Some(time);
+            let mut out = (0.0, false);
+            let mut full = ctx.run_ui(input, |ui| {
+                out = step_hold_confirm(ui, id, is_down, 0.6);
+            });
+            full.textures_delta.clear();
+            out
+        };
+        assert_eq!(run_frame(1.0, true), (0.0, false));
+        let (p_mid, f_mid) = run_frame(1.3, true);
+        assert!((p_mid - 0.5).abs() < 1e-3, "expected ~0.5 progress, got {p_mid}");
+        assert!(!f_mid);
+        let (p_end, f_end) = run_frame(1.65, true);
+        assert_eq!(p_end, 1.0);
+        assert!(f_end, "must fire once at >= 0.6s");
+        assert_eq!(run_frame(2.0, true), (1.0, false));
+        assert_eq!(run_frame(2.1, false), (0.0, false));
+    }
 }

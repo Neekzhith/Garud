@@ -337,6 +337,8 @@ pub struct GarudApp {
     apps_history_query_key: Option<(i64, i64)>,
     apps_history_fetched: bool,
     selected_process: Option<ProcessKey>,
+    /// Synthetic exited `ProcessRecord` when clicking a historical/exited row in `Events`.
+    synthetic_exited_process: Option<ProcessRecord>,
     inspector_state: InspectorState,
     snap: Option<garud_snap::SnapController>,
     tray: Option<garud_tray::TrayController>,
@@ -376,6 +378,10 @@ impl GarudApp {
         let mut table_state = ProcessTableState::default();
         for name in &ui_config.disabled_apps {
             table_state.disabled_apps.insert(name.to_ascii_lowercase());
+        }
+        // Sync ground-truth Garud IFEO launch blocks directly from HKLM (read-only).
+        for name in crate::process_table::scan_garud_ifeo_blocks() {
+            table_state.disabled_apps.insert(name);
         }
         for pub_name in &ui_config.disabled_publishers {
             table_state
@@ -451,6 +457,7 @@ impl GarudApp {
             apps_history_query_key: None,
             apps_history_fetched: false,
             selected_process: None,
+            synthetic_exited_process: None,
             inspector_state: InspectorState::default(),
             snap,
             tray,
@@ -644,14 +651,19 @@ impl GarudApp {
                     self.inspector_state.locks_btn.complete();
                     if !is_error {
                         if let Some(app) = message.strip_prefix("Disabled app ") {
-                            let key = exe_basename(app).to_ascii_lowercase();
+                            let clean = app.split(" (partial").next().unwrap_or(app);
+                            let key = exe_basename(clean).trim().to_ascii_lowercase();
                             if !key.is_empty() && self.table_state.disabled_apps.insert(key.clone())
                             {
                                 self.ui_config.disabled_apps.push(key);
                                 save_ui_config(&self.ui_config);
                             }
+                            for name in crate::process_table::scan_garud_ifeo_blocks() {
+                                self.table_state.disabled_apps.insert(name);
+                            }
                         } else if let Some(app) = message.strip_prefix("Enabled app ") {
-                            let key = exe_basename(app).to_ascii_lowercase();
+                            let clean = app.split(" (partial").next().unwrap_or(app);
+                            let key = exe_basename(clean).trim().to_ascii_lowercase();
                             self.table_state.disabled_apps.remove(&key);
                             self.ui_config
                                 .disabled_apps
@@ -4342,10 +4354,16 @@ impl GarudApp {
                     .iter()
                     .find(|p| p.pid == pid && p.start_time_ms == start_ms)
             })
+            .or_else(|| {
+                self.synthetic_exited_process
+                    .as_ref()
+                    .filter(|p| p.pid == pid && p.start_time_ms == start_ms)
+            })
             .or_else(|| self.processes.iter().find(|p| p.pid == pid))
     }
 
     fn select_process_key(&mut self, key: ProcessKey) {
+        self.synthetic_exited_process = None;
         self.selected_process = Some(key);
         self.action_feedback = None;
         if self.inspector_state.tab == InspectorTab::Sockets {
@@ -4651,6 +4669,8 @@ impl eframe::App for GarudApp {
                 self.action_feedback.as_ref(),
                 active_frame,
                 paused_ts_ms,
+                &self.table_state.disabled_apps,
+                &self.table_state.disabled_publishers,
                 &self.background,
             );
             if let Some(name) = outcome.mute_alerts {
@@ -4660,6 +4680,7 @@ impl eframe::App for GarudApp {
                 self.select_process_key(parent_key);
             } else if !outcome.keep_open {
                 self.selected_process = None;
+                self.synthetic_exited_process = None;
             }
         }
 
@@ -5096,6 +5117,7 @@ impl eframe::App for GarudApp {
                     ShellTab::Events => {
                         let mut delete_pin: Option<(i64, String)> = None;
                         let mut select_event_proc: Option<ProcessKey> = None;
+                        let mut select_event_exited: Option<ProcessRecord> = None;
                         let mut restore_cleared = false;
                         centered_full_height(ui, EVENTS_CONTENT_CAP, |ui| {
                             let now_ms = self
@@ -5127,6 +5149,7 @@ impl eframe::App for GarudApp {
                                 self.ui_config.notifications.show_launch_summaries,
                                 now_ms,
                                 &mut select_event_proc,
+                                &mut select_event_exited,
                                 &mut restore_cleared,
                                 &mut delete_pin,
                                 false,
@@ -5138,6 +5161,11 @@ impl eframe::App for GarudApp {
                         }
                         if let Some(key) = select_event_proc {
                             self.select_process_key(key);
+                        } else if let Some(ex) = select_event_exited {
+                            let key = (ex.pid, ex.start_time_ms);
+                            self.synthetic_exited_process = Some(ex);
+                            self.selected_process = Some(key);
+                            self.action_feedback = None;
                         }
                         if let Some((timestamp_ms, note)) = delete_pin {
                             if !self.offline {

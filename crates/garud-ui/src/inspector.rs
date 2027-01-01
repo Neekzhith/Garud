@@ -235,6 +235,8 @@ pub fn render_inspector_drawer(
     feedback: Option<&(String, bool)>,
     active_frame: Option<&TelemetryFrame>,
     paused_ts_ms: Option<i64>,
+    disabled_apps: &std::collections::HashSet<String>,
+    disabled_publishers: &std::collections::HashSet<String>,
     background: &Background,
 ) -> InspectorOutcome {
     let mut keep_open = true;
@@ -425,6 +427,11 @@ pub fn render_inspector_drawer(
             render_pinned_tabs(ui, theme, state, inner_w, record, sock_count, lock_count, background);
 
             // 3. Pinned Actions Strip (always visible on every tab)
+            let is_app_disabled =
+                crate::process_table::is_app_ifeo_blocked(&record.image_path, disabled_apps);
+            let is_pub_disabled = clean_publisher(record).is_some_and(|p| {
+                disabled_publishers.contains(&p.trim().to_ascii_lowercase())
+            });
             ui.add_space(6.0);
             render_pinned_actions_strip(
                 ui,
@@ -434,6 +441,8 @@ pub fn render_inspector_drawer(
                 record,
                 protected,
                 is_suspended,
+                is_app_disabled,
+                is_pub_disabled,
                 name,
                 background,
             );
@@ -552,10 +561,18 @@ pub fn render_inspector_drawer(
     }
 }
 
+fn is_garud_own_binary(name: &str) -> bool {
+    matches!(
+        name.to_ascii_lowercase().as_str(),
+        "garud-daemon.exe" | "garud-ui.exe" | "garud.exe"
+    )
+}
+
 fn is_system_protected(record: &ProcessRecord, name: &str) -> bool {
-    record.pid == 0
+    (record.pid == 0 && record.end_time_ms.is_none())
         || record.pid == 4
         || is_protected_process(&record.image_path)
+        || is_garud_own_binary(name)
         || name.eq_ignore_ascii_case("Secure System")
         || name.eq_ignore_ascii_case("Registry")
         || name.eq_ignore_ascii_case("Memory Compression")
@@ -792,6 +809,8 @@ fn render_pinned_actions_strip(
     record: &ProcessRecord,
     protected: bool,
     is_suspended: bool,
+    is_app_disabled: bool,
+    is_pub_disabled: bool,
     name: &str,
     background: &Background,
 ) {
@@ -825,12 +844,84 @@ fn render_pinned_actions_strip(
             if record.end_time_ms.is_some() {
                 ui.add(
                     egui::Label::new(
-                        egui::RichText::new("Exited process — live controls disabled.")
+                        egui::RichText::new("Exited — live controls (Pause, End Task, End Tree) disabled.")
                             .size(type_scale::LABEL)
                             .color(theme.palette.text_secondary),
                     )
                     .wrap(),
                 );
+                ui.add_space(4.0);
+                let publisher = clean_publisher(record).map(str::to_string);
+                ui.horizontal_wrapped(|ui| {
+                    if is_app_disabled {
+                        if ui
+                            .add(
+                                egui::Button::new(
+                                    egui::RichText::new("Unblock launch")
+                                        .size(type_scale::LABEL)
+                                        .color(theme.palette.success),
+                                )
+                                .fill(theme.palette.success.gamma_multiply(0.16))
+                                .stroke(egui::Stroke::new(1.0, theme.palette.success.gamma_multiply(0.55)))
+                                .corner_radius(egui::CornerRadius::same(7)),
+                            )
+                            .on_hover_text("Re-enable launches and safely remove Garud's IFEO block")
+                            .clicked()
+                        {
+                            background.send(UiCommand::EnableApp {
+                                image_name: name.to_string(),
+                            });
+                        }
+                    } else if hold_to_confirm_sized(
+                        ui,
+                        theme,
+                        ("block_app_exited", record.pid, name),
+                        egui::vec2(104.0, 26.0),
+                        crate::icons::Icon::Ban,
+                        "Block launch",
+                        "Blocking…",
+                        "Hold ~0.6s to block this app from launching again",
+                    ) {
+                        background.send(UiCommand::DisableApp {
+                            image_name: name.to_string(),
+                        });
+                    }
+                    if let Some(pub_name) = &publisher {
+                        if is_pub_disabled {
+                            if ui
+                                .add(
+                                    egui::Button::new(
+                                        egui::RichText::new("Unblock Pub")
+                                            .size(type_scale::LABEL)
+                                            .color(theme.palette.success),
+                                    )
+                                    .fill(theme.palette.success.gamma_multiply(0.16))
+                                    .stroke(egui::Stroke::new(1.0, theme.palette.success.gamma_multiply(0.55)))
+                                    .corner_radius(egui::CornerRadius::same(7)),
+                                )
+                                .on_hover_text("Allow apps signed by this publisher to launch again")
+                                .clicked()
+                            {
+                                background.send(UiCommand::EnablePublisher {
+                                    publisher: pub_name.clone(),
+                                });
+                            }
+                        } else if hold_to_confirm_sized(
+                            ui,
+                            theme,
+                            ("block_pub_exited", record.pid, pub_name.as_str()),
+                            egui::vec2(104.0, 26.0),
+                            crate::icons::Icon::Ban,
+                            "Block Pub",
+                            "Blocking…",
+                            "Hold ~0.6s to block apps signed by this publisher from launching",
+                        ) {
+                            background.send(UiCommand::DisablePublisher {
+                                publisher: pub_name.clone(),
+                            });
+                        }
+                    }
+                });
                 return;
             }
 
@@ -933,7 +1024,27 @@ fn render_pinned_actions_strip(
                     }
                 }
                 3 => {
-                    if hold_to_confirm_sized(
+                    if is_app_disabled {
+                        if ui
+                            .add_sized(
+                                egui::vec2(w, btn_h),
+                                egui::Button::new(
+                                    egui::RichText::new("Unblock")
+                                        .size(type_scale::LABEL)
+                                        .color(theme.palette.success),
+                                )
+                                .fill(theme.palette.success.gamma_multiply(0.16))
+                                .stroke(egui::Stroke::new(1.0, theme.palette.success.gamma_multiply(0.55)))
+                                .corner_radius(egui::CornerRadius::same(7)),
+                            )
+                            .on_hover_text("Re-enable launches and safely remove Garud's IFEO block")
+                            .clicked()
+                        {
+                            background.send(UiCommand::EnableApp {
+                                image_name: name.to_string(),
+                            });
+                        }
+                    } else if hold_to_confirm_sized(
                         ui,
                         theme,
                         ("block_app", record.pid),
@@ -950,7 +1061,27 @@ fn render_pinned_actions_strip(
                 }
                 _ => {
                     if let Some(pub_name) = &publisher {
-                        if hold_to_confirm_sized(
+                        if is_pub_disabled {
+                            if ui
+                                .add_sized(
+                                    egui::vec2(w, btn_h),
+                                    egui::Button::new(
+                                        egui::RichText::new("Unblock Pub")
+                                            .size(type_scale::LABEL)
+                                            .color(theme.palette.success),
+                                    )
+                                    .fill(theme.palette.success.gamma_multiply(0.16))
+                                    .stroke(egui::Stroke::new(1.0, theme.palette.success.gamma_multiply(0.55)))
+                                    .corner_radius(egui::CornerRadius::same(7)),
+                                )
+                                .on_hover_text("Allow apps signed by this publisher to launch again")
+                                .clicked()
+                            {
+                                background.send(UiCommand::EnablePublisher {
+                                    publisher: pub_name.clone(),
+                                });
+                            }
+                        } else if hold_to_confirm_sized(
                             ui,
                             theme,
                             ("block_pub", record.pid),
@@ -1017,34 +1148,17 @@ fn hold_to_confirm_sized(
 ) -> bool {
     const HOLD_SECS: f32 = 0.6;
     let id = ui.scope_id().with(id_salt);
-    let mut start: Option<f64> = ui.data_mut(|d| d.get_temp(id));
-    let mut triggered = false;
-
     let (rect, resp) = ui.allocate_exact_size(size, egui::Sense::click_and_drag());
-    let now = ui.input(|i| i.time);
     let is_down = resp.is_pointer_button_down_on();
-    let progress = if is_down {
-        let t0 = *start.get_or_insert(now);
-        let p = ((now - t0) as f32 / HOLD_SECS).clamp(0.0, 1.0);
-        if p >= 1.0 {
-            triggered = true;
-            start = None;
-        } else {
-            ui.ctx().request_repaint();
-        }
-        ui.data_mut(|d| d.insert_temp(id, start));
-        p
-    } else {
-        if start.is_some() {
-            ui.data_mut(|d| d.remove::<Option<f64>>(id));
-        }
-        0.0
-    };
+    let (progress, triggered) = motion::step_hold_confirm(ui, id, is_down, HOLD_SECS);
+    let active = is_down || progress > 0.0;
 
     let painter = ui.painter();
     let corner = egui::CornerRadius::same(7);
-    let hovered = is_down || resp.hovered();
-    let bg = if hovered {
+    let hovered = active || resp.hovered();
+    let bg = if active {
+        theme.palette.danger.gamma_multiply(0.24)
+    } else if hovered {
         theme.palette.danger.gamma_multiply(0.20)
     } else {
         theme.palette.danger.gamma_multiply(0.11)
@@ -1054,21 +1168,28 @@ fn hold_to_confirm_sized(
         corner,
         bg,
         egui::Stroke::new(
-            1.0,
-            theme.palette.danger.gamma_multiply(if hovered { 0.45 } else { 0.28 }),
+            if active { 1.5 } else { 1.0 },
+            theme.palette.danger.gamma_multiply(if active { 0.85 } else if hovered { 0.45 } else { 0.28 }),
         ),
         egui::StrokeKind::Inside,
     );
-    if progress > 0.0 {
+    if active {
+        // Immediate visible starter fill from frame 1 so holding never looks dead.
+        let shown = progress.max(0.08);
         let fill_rect =
-            egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * progress, rect.height()));
-        painter.rect_filled(fill_rect, corner, theme.palette.danger.gamma_multiply(0.35));
+            egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * shown, rect.height()));
+        painter.rect_filled(fill_rect, corner, theme.palette.danger.gamma_multiply(0.45));
     }
-    let text = if progress > 0.0 { holding_label } else { label };
+    let text = if active { holding_label } else { label };
+    let fg = if active {
+        theme.palette.text
+    } else {
+        theme.palette.danger
+    };
     let galley = painter.layout_no_wrap(
         text.to_string(),
         egui::FontId::proportional(type_scale::LABEL),
-        theme.palette.danger,
+        fg,
     );
     let icon_sz = 11.5;
     let icon_gap = 4.0;
@@ -1082,7 +1203,7 @@ fn hold_to_confirm_sized(
                 egui::vec2(icon_sz, icon_sz),
             ),
             icon,
-            theme.palette.danger,
+            fg,
             1.25,
         );
         painter.galley(
@@ -1091,7 +1212,7 @@ fn hold_to_confirm_sized(
                 rect.center().y - galley.size().y * 0.5,
             ),
             galley,
-            theme.palette.danger,
+            fg,
         );
     } else {
         painter.galley(
@@ -1100,7 +1221,7 @@ fn hold_to_confirm_sized(
                 rect.center().y - galley.size().y * 0.5,
             ),
             galley,
-            theme.palette.danger,
+            fg,
         );
     }
     resp.on_hover_text(tip);

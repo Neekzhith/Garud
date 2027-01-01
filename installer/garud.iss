@@ -31,16 +31,13 @@ OutputDir=..\dist
 OutputBaseFilename=Garud-Setup-v{#AppVersion}-win64
 SetupIconFile=..\assets\garud.ico
 UninstallDisplayIcon={app}\garud-ui.exe
-LicenseFile=..\LICENSE
+InfoBeforeFile=license-summary.txt
 Compression=lzma2/max
 SolidCompression=yes
-#if VER >= EncodeVer(6,7,0)
-WizardStyle=modern dynamic includetitlebar
-#else
 WizardStyle=modern
-#endif
-WizardSmallImageFile=..\assets\garud-logo.png
-WizardImageAlphaFormat=defined
+WizardResizable=no
+WizardImageFile=wizard-banner.bmp,wizard-banner-200.bmp
+WizardSmallImageFile=wizard-small.bmp,wizard-small-200.bmp
 CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion=0.1.0.0
@@ -55,15 +52,23 @@ VersionInfoDescription={#AppName} Installer (v{#AppVersion})
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-WelcomeLabel1=Welcome to Garud
-WelcomeLabel2=Thanks for trying Garud v{#AppVersion}, an open-source, driver-free system monitor and per-app firewall built in Rust.%n%nThis quick setup installs the background monitor service and desktop app. No cloud account or telemetry is included.
-FinishedHeadingLabel=Garud is ready
-FinishedLabelNoIcons=Garud has been installed on your computer. The background service starts automatically with Windows.
-FinishedLabel=Garud has been installed on your computer. Tip: on Windows 11, check the ^ overflow chevron near the clock to pin Garud's tray icon.
+SetupWindowTitle=Install {#AppName} v{#AppVersion}
+WelcomeLabel1=Install {#AppName}
+WelcomeLabel2=Driver-free system monitor, forensic process inspector, and per-app firewall for Windows 10/11.%n%nThis installs the background service and desktop app. No account or telemetry is included.
+WizardInfoBefore=License & Privacy Notice
+InfoBeforeLabel=Please review this short summary before continuing.
+InfoBeforeClickLabel=No acceptance is required to install or run Garud (GPLv3 Section 9).
+WizardSelectTasks=Choose Options
+SelectTasksDesc=Select startup, shortcut, and update preferences.
+SelectTasksLabel2=You can change any of these later in Windows Settings or Garud Customize.
+FinishedHeadingLabel={#AppName} is ready
+FinishedLabelNoIcons=The background service is running and starts automatically with Windows.
+FinishedLabel=The background service is running. On Windows 11, check the ^ chevron near the clock to pin Garud's tray icon.
 
 [Tasks]
+Name: "autostart"; Description: "Start Garud UI at sign-in"; GroupDescription: "Startup:"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
-Name: "autostart"; Description: "Open Garud UI when I sign in to Windows"; GroupDescription: "Startup:"
+Name: "checkupdates"; Description: "Notify me when updates are available (checks GitHub Releases only)"; GroupDescription: "Updates (optional):"; Flags: unchecked
 
 [Dirs]
 ; Daemon state lives under %ProgramData%\Garud in installed mode, writable only by SYSTEM and Administrators.
@@ -73,7 +78,7 @@ Name: "{commonappdata}\{#AppName}"; Permissions: system-full admins-full; Flags:
 Source: "..\target\release\garud-ui.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\release\garud-daemon.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\target\release\garud.exe"; DestDir: "{app}"; Flags: ignoreversion
-; Copied before [Run] so GarudService starts in installed mode (%ProgramData%\Garud) on first install.
+; Copied before ssPostInstall starts GarudService so installed mode (%ProgramData%\Garud) is active immediately.
 Source: "installed.marker"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
@@ -85,42 +90,18 @@ Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\garud-ui.exe"; Tasks: desktopicon
 
 [Registry]
-; Optional per-user login autostart for the UI (the background service starts at boot independently).
+; Per-user login autostart for the UI (checked by default; user can uncheck or toggle in Windows Settings -> Apps -> Startup).
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "{#AppName}"; ValueData: """{app}\garud-ui.exe"""; Flags: uninsdeletevalue; Tasks: autostart
 
 [Run]
-; Tighten %ProgramData%\Garud ACL strictly (strip inherited Users permissions).
-Filename: "{sys}\icacls.exe"; Parameters: """{commonappdata}\{#AppName}"" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F"; Flags: runhidden waituntilterminated
-; Register GarudService on fresh installs, or update binPath safely on upgrades.
-Filename: "{app}\garud-daemon.exe"; Parameters: "--install-service"; Flags: runhidden waituntilterminated; Check: not ServiceExists
-Filename: "{app}\garud-daemon.exe"; Parameters: "--start-service"; Flags: runhidden waituntilterminated
-; Offer to launch Garud UI after installation finishes.
-Filename: "{app}\garud-ui.exe"; Description: "Open Garud now"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; Launch Garud UI normally (non-elevated GUI, no console window) after ssPostInstall starts the new GarudService binary.
+Filename: "{app}\garud-ui.exe"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [UninstallRun]
 ; Must run BEFORE any data cleanup so Garud-owned IFEO launch blocks revert cleanly.
 Filename: "{app}\garud-daemon.exe"; Parameters: "--uninstall-service"; Flags: runhidden waituntilterminated; RunOnceId: "UninstallGarudService"
 
 [Code]
-var
-  UpdatesPage: TInputOptionWizardPage;
-
-procedure InitializeWizard();
-begin
-  // Dedicated, plain-English update preference page (opt-in vs fully offline).
-  UpdatesPage := CreateInputOptionPage(
-    wpSelectTasks,
-    'Update Preferences',
-    'Choose whether Garud should check GitHub for new releases',
-    'Garud never sends telemetry or system data off your PC. You can change this choice anytime in Customize.',
-    True,
-    False
-  );
-  UpdatesPage.Add('Notify me when updates are available (checks GitHub Releases only)');
-  UpdatesPage.Add('Keep Garud completely offline (never contact GitHub automatically)');
-  UpdatesPage.SelectedValueIndex := 1;
-end;
-
 function ServiceExists(): Boolean;
 var
   ResultCode: Integer;
@@ -128,13 +109,42 @@ begin
   Result := Exec(ExpandConstant('{sys}\sc.exe'), 'query {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
 end;
 
-procedure StopRunningProcesses();
+function IsDaemonRunning(): Boolean;
 var
   ResultCode: Integer;
 begin
+  Result := Exec(ExpandConstant('{sys}\cmd.exe'), '/c tasklist /NH /FI "IMAGENAME eq garud-daemon.exe" | find /I "garud-daemon.exe" >nul', '', SW_HIDE, ewWaitUntilTerminated, ResultCode) and (ResultCode = 0);
+end;
+
+procedure StopRunningProcesses();
+var
+  ResultCode, Attempt: Integer;
+begin
+  // Stop UI first so no pipe client keeps handles open.
   Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM garud-ui.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
-  Sleep(1000);
+
+  // Stop existing GarudService (even if installed from an older portable location) and wait until process exits.
+  if ServiceExists() then
+    Exec(ExpandConstant('{sys}\sc.exe'), 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+  for Attempt := 1 to 30 do
+  begin
+    if not IsDaemonRunning() then
+      Break;
+    Sleep(500);
+  end;
+
+  // Force-terminate any stubborn older daemon instance so the new binary always starts cleanly.
+  if IsDaemonRunning() then
+  begin
+    Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM garud-daemon.exe', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    for Attempt := 1 to 10 do
+    begin
+      if not IsDaemonRunning() then
+        Break;
+      Sleep(300);
+    end;
+  end;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -146,24 +156,39 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ResultCode: Integer;
-  Params, MarkerPath, UpdateFlag: String;
+  Params, MarkerPath, UpdateFlag, DaemonExe, ProgDataDir: String;
 begin
   if CurStep = ssPostInstall then
   begin
-    // Persist chosen update preference into installed.marker before user launches UI.
+    DaemonExe := ExpandConstant('{app}\garud-daemon.exe');
+    ProgDataDir := ExpandConstant('{commonappdata}\{#AppName}');
+
+    // 1. Persist chosen update preference into installed.marker before starting service or UI.
     MarkerPath := ExpandConstant('{app}\installed.marker');
-    if UpdatesPage.SelectedValueIndex = 0 then
+    if WizardIsTaskSelected('checkupdates') then
       UpdateFlag := '1'
     else
       UpdateFlag := '0';
     SaveStringToFile(MarkerPath, 'installed=1' + #10 + 'updates=' + UpdateFlag + #10, False);
 
-    // Ensure existing service points to the newly chosen install folder on upgrades.
+    // 2. Tighten %ProgramData%\Garud ACL strictly (strip inherited Users permissions).
+    Exec(ExpandConstant('{sys}\icacls.exe'),
+         '"' + ProgDataDir + '" /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F',
+         '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+    // 3. Ensure GarudService exists and ALWAYS points at the newly installed binary BEFORE starting it.
     if ServiceExists() then
     begin
-      Params := 'config {#ServiceName} binPath= "\"' + ExpandConstant('{app}\garud-daemon.exe') + '\"" start= auto';
+      Params := 'config {#ServiceName} binPath= "\"' + DaemonExe + '\"" start= auto';
       Exec(ExpandConstant('{sys}\sc.exe'), Params, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    end
+    else
+    begin
+      Exec(DaemonExe, '--install-service', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
     end;
+
+    // 4. Start the new GarudService binary (preserves %ProgramData%\Garud, %LOCALAPPDATA%\Garud, and IFEO blocks).
+    Exec(DaemonExe, '--start-service', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
   end;
 end;
 
