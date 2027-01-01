@@ -45,7 +45,7 @@
       .gridLine { stroke: #1D2636; stroke-width: 1; }
       .title { fill: #E6EAF2; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 700; }
       .subtitle { fill: #A5B0C2; font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 400; }
-      .pillBg { fill: #131822; stroke: #222B3A; stroke-width: 1; }
+      .pillBg { fill: #131822; fill-opacity: 0.95; stroke: #222B3A; stroke-width: 1; }
       .pillText { fill: #DCE4F2; font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; font-size: 12.5px; }
       .badgeBg { fill: #0E2333; stroke: #38BDF8; stroke-opacity: 0.45; }
       .badgeText { fill: #38BDF8; font-family: 'Cascadia Mono', 'Consolas', ui-monospace, monospace; font-size: 12px; font-weight: 600; }
@@ -62,7 +62,7 @@
         .gridLine { stroke: #E2E8F0; }
         .title { fill: #1B2430; }
         .subtitle { fill: #526071; }
-        .pillBg { fill: #FFFFFF; stroke: #CFD8E3; }
+        .pillBg { fill: #FFFFFF; fill-opacity: 0.95; stroke: #CFD8E3; }
         .pillText { fill: #1B2430; }
         .badgeBg { fill: #E0F2FE; stroke: #0284C7; stroke-opacity: 0.4; }
         .badgeText { fill: #0369A1; }
@@ -109,19 +109,21 @@
       <line class="gridLine" x1="900" y1="0" x2="900" y2="360"/>
     </g>
 
-    <!-- Background telemetry waves -->
-    <path d="M 280 262 C 360 262 390 218 450 220 C 510 222 545 258 605 244 C 665 230 700 186 760 202 C 820 218 850 250 920 232 C 990 214 1030 198 1180 212" fill="none" stroke="url(#waveViolet)" stroke-width="2"/>
-    <path d="M 280 286 C 370 284 420 256 490 264 C 560 272 615 242 690 254 C 765 266 840 234 915 248 C 990 262 1065 238 1180 246" fill="none" stroke="url(#waveGreen)" stroke-width="1.8"/>
+    <!-- Background telemetry waves (shifted down so spikes clear the pill row) -->
+    <g transform="translate(0,44)">
+      <path d="M 280 262 C 360 262 390 218 450 220 C 510 222 545 258 605 244 C 665 230 700 186 760 202 C 820 218 850 250 920 232 C 990 214 1030 198 1180 212" fill="none" stroke="url(#waveViolet)" stroke-width="2"/>
+      <path d="M 280 286 C 370 284 420 256 490 264 C 560 272 615 242 690 254 C 765 266 840 234 915 248 C 990 262 1065 238 1180 246" fill="none" stroke="url(#waveGreen)" stroke-width="1.8"/>
 
-    <!-- Main cyan pulse wave + glowing traveling highlight -->
-    <path d="M 0 270 L 310 270 L 348 270 L 366 244 L 384 288 L 410 196 L 434 306 L 460 242 L 478 276 L 500 270 L 720 270 L 748 250 L 768 282 L 792 214 L 814 298 L 836 254 L 856 270 L 1200 270" fill="none" stroke="url(#waveCyan)" stroke-width="2" opacity="0.38"/>
-    <path class="pulsePath" filter="url(#softGlow)" d="M 0 270 L 310 270 L 348 270 L 366 244 L 384 288 L 410 196 L 434 306 L 460 242 L 478 276 L 500 270 L 720 270 L 748 250 L 768 282 L 792 214 L 814 298 L 836 254 L 856 270 L 1200 270" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="pulsePathSlow" d="M 280 262 C 360 262 390 218 450 220 C 510 222 545 258 605 244 C 665 230 700 186 760 202 C 820 218 850 250 920 232 C 990 214 1030 198 1180 212" fill="none" stroke="#A855F7" stroke-width="2.2" stroke-linecap="round"/>
+      <!-- Main cyan pulse wave + glowing traveling highlight -->
+      <path d="M 0 270 L 310 270 L 348 270 L 366 244 L 384 288 L 410 196 L 434 306 L 460 242 L 478 276 L 500 270 L 720 270 L 748 250 L 768 282 L 792 214 L 814 298 L 836 254 L 856 270 L 1200 270" fill="none" stroke="url(#waveCyan)" stroke-width="2" opacity="0.38"/>
+      <path class="pulsePath" filter="url(#softGlow)" d="M 0 270 L 310 270 L 348 270 L 366 244 L 384 288 L 410 196 L 434 306 L 460 242 L 478 276 L 500 270 L 720 270 L 748 250 L 768 282 L 792 214 L 814 298 L 836 254 L 856 270 L 1200 270" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="pulsePathSlow" d="M 280 262 C 360 262 390 218 450 220 C 510 222 545 258 605 244 C 665 230 700 186 760 202 C 820 218 850 250 920 232 C 990 214 1030 198 1180 212" fill="none" stroke="#A855F7" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
 
     <!-- Subtle linked scanline cursor -->
     <g class="cursorLine">
       <line x1="340" y1="24" x2="340" y2="336" stroke="#38BDF8" stroke-width="1" stroke-dasharray="4 5"/>
-      <circle cx="340" cy="270" r="3.5" fill="#38BDF8"/>
+      <circle cx="340" cy="314" r="3.5" fill="#38BDF8"/>
     </g>
 
     <!-- Eagle emblem container -->
@@ -172,11 +174,11 @@
     </g>
 
     <!-- Corner readout cluster -->
-    <g transform="translate(966,54)">
-      <rect class="pillBg" x="0" y="0" width="188" height="72" rx="10" opacity="0.92"/>
-      <text class="pillText" x="14" y="24" font-size="11" opacity="0.72">INBOX WINDOWS APIS</text>
+    <g transform="translate(918,54)">
+      <rect class="pillBg" x="0" y="0" width="236" height="72" rx="10"/>
+      <text class="pillText" x="14" y="24" font-size="11" opacity="0.72">INBOX WINDOWS APIs</text>
       <text class="pillText" x="14" y="45" fill="#38BDF8">ETW · WFP · Win32</text>
-      <text class="pillText" x="14" y="61" opacity="0.65">Local-only · Signed OS</text>
+      <text class="pillText" x="14" y="61" opacity="0.65">Local-only · Signed OS APIs</text>
     </g>
   </g>
 
