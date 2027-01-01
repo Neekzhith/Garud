@@ -35,16 +35,23 @@ Garud watches your Windows PC using only signed inbox user-mode APIs (`ETW`, `WF
   <img src="assets/readme-bento.svg" alt="Illustrated preview of Garud's Live Bento Monitor with CPU, Memory, GPU 0/1, Disk, Network, Processes, and linked timeline scrubber" width="100%" />
 </p>
 
-<!--
-Real UI screenshots can be dropped into docs/screenshots/ after installing beta.1:
 <p align="center">
-  <img src="docs/screenshots/monitor.png" alt="Garud Monitor screenshot" width="49%" />
-  <img src="docs/screenshots/inspector.png" alt="Garud Inspector screenshot" width="49%" />
+  <img src="docs/screenshots/monitor.png" alt="Garud Live Bento Monitor — All grid view with CPU, Memory, GPU, Disk, Network, Processes, linked scrubber, and Running Apps" width="100%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/inspector.png" alt="Garud Forensic Inspector screenshot" width="49%" />
+  <img src="docs/screenshots/apps.png" alt="Garud Apps & Rules screenshot" width="49%" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/monitor1.png" alt="Garud Monitor — focused CPU tab with Overall graph, idle-time overlay, linked scrubber, and Running Apps" width="49%" />
+  <img src="docs/screenshots/customize.png" alt="Garud Customize settings screenshot" width="49%" />
 </p>
 <p align="center">
   <img src="docs/screenshots/events.png" alt="Garud Events timeline screenshot" width="100%" />
 </p>
--->
+<p align="center">
+  <sub>Captured running Garud with in-memory sample telemetry (no real host data). Mic, camera, and location badges shown in sample events reflect UI previews being tuned for <code>beta.2</code>.</sub>
+</p>
 
 <p align="center">
   <img src="assets/readme-features.svg" alt="Illustrated previews of Garud Forensic Inspector, reversible Firewall & IFEO controls, and DND-bypass floating alerts with live numeric tray icons" width="100%" />
